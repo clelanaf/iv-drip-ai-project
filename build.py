@@ -18,6 +18,8 @@ Steps, in order (any failure stops the build with an explicit message):
 8. Run the marimo verification battery on the variant, and produce the
    pre-run read-only HTML export.
 9. Copy the presentation deck into the output.
+10. Write the iv-drip/ redirect (iv-drip/index.html) so the page address
+    opens the simulator, and the root redirect (index.html).
 """
 
 import ast
@@ -352,8 +354,24 @@ def run_marimo_battery(variant_path, output_dir):
 
 
 # ---------------------------------------------------------------------------
-# 9-12. Outputs
+# 9-10. Outputs
 # ---------------------------------------------------------------------------
+
+def write_iv_drip_index(output_dir):
+    path = output_dir / "iv-drip" / "index.html"
+    path.write_text(
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n"
+        "<meta charset=\"utf-8\">\n"
+        "<meta http-equiv=\"refresh\" content=\"0; "
+        "url=iv-drip-standalone.html\">\n"
+        "<title>IV drip AI project</title>\n</head>\n<body>\n"
+        "<p><a href=\"iv-drip-standalone.html\">"
+        "Counting drops from an IV drip</a></p>\n</body>\n</html>\n",
+        encoding="utf-8",
+    )
+    if "url=iv-drip-standalone.html" not in path.read_text(encoding="utf-8"):
+        fail("iv-drip/index.html does not redirect to the standalone page")
+
 
 def write_root_index(output_dir):
     (output_dir / "index.html").write_text(
@@ -404,6 +422,7 @@ def main():
         output_dir / "docs" / "IV_Drip_Drop_Counting_AI_Project.pptx",
     )
     print("copied deck to dist/docs/")
+    write_iv_drip_index(output_dir)
     write_root_index(output_dir)
     print("build complete: dist/")
 

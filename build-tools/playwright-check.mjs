@@ -2,9 +2,12 @@
 //
 // Serves dist/ on localhost, loads the standalone page in Chromium, and
 // checks: no console errors, every tab renders, live Python works (metric
-// cards, self-test, figures), no horizontal scroll at 390 px, and the
-// ?selftest mode. Saves desktop and mobile screenshots for inspection.
-// Exits non-zero on any failure.
+// cards, self-test, figures), no horizontal scroll at 390 px, the
+// ?selftest mode, and the title block and Contents sidebar (links switch
+// tabs and set the address fragment, the section in view is highlighted,
+// opening with a fragment displays that panel, Contents is open on
+// desktop and collapsed on phones). Saves desktop and mobile screenshots
+// for inspection. Exits non-zero on any failure.
 //
 // Usage: node build-tools/playwright-check.mjs [--shots-dir /tmp/pw]
 import http from "node:http";
@@ -154,6 +157,42 @@ try {
   await desktop.click('nav.tabs button[data-tab="tab-app"]');
   await desktop.waitForTimeout(500);
   await desktop.screenshot({ path: path.join(shotsDir, "desktop-app.png"), fullPage: false });
+
+  // Title block and Contents sidebar (restyle).
+  const h1 = (await desktop.textContent("header.page-head h1")).trim();
+  check("desktop: title block heading", h1 === "Counting Drops from an IV Drip", h1);
+  const attrib = (await desktop.textContent("header.page-head .attribution")).trim();
+  check("desktop: title block course line", attrib.includes("Undergraduate fluid mechanics course project, 2026"), attrib.slice(0, 80));
+  check("desktop: title block names the group", ["Alyssa Cleland", "Layla Kerns", "Krya Cummings"].every((n) => attrib.includes(n)), attrib.slice(0, 140));
+  const contentsOpen = await desktop.$eval("#site-contents", (el) => el.open);
+  check("desktop: Contents block is open", contentsOpen);
+  const contentsTabLinks = await desktop.$$eval("#site-contents > ul > li > a", (links) => links.map((a) => a.getAttribute("href")));
+  check("desktop: Contents lists all 8 tabs", contentsTabLinks.length === 8, contentsTabLinks.join(","));
+  for (const href of ["#theory-tate", "#app-flow", "#tests-manufacturer", "#python-step-3"]) {
+    const present = (await desktop.$(`#site-contents a[href="${href}"]`)) !== null;
+    check("desktop: Contents links " + href, present);
+  }
+  // A Contents link switches tab, sets the address fragment, and highlights.
+  await desktop.click('#site-contents a[href="#theory-tate"]');
+  await desktop.waitForFunction(() => window.location.hash === "#theory-tate", null, { timeout: 5000 });
+  const theoryActive = await desktop.$eval("#tab-theory", (el) => el.classList.contains("active"));
+  check("desktop: Contents link opens the Theory tab", theoryActive);
+  check("desktop: Contents link sets the address fragment", (await desktop.evaluate(() => window.location.hash)) === "#theory-tate");
+  await desktop.waitForFunction(() => {
+    const a = document.querySelector('#site-contents a[href="#theory-tate"]');
+    return a && a.classList.contains("active");
+  }, null, { timeout: 10000 });
+  check("desktop: Contents highlights the section in view", true);
+  // A Contents tab link switches tabs.
+  await desktop.click('#site-contents a[href="#tab-tests"]');
+  await desktop.waitForTimeout(300);
+  const testsActive = await desktop.$eval("#tab-tests", (el) => el.classList.contains("active"));
+  check("desktop: Contents tab link opens the Tests tab", testsActive);
+  await desktop.click('nav.tabs button[data-tab="tab-app"]');
+  await desktop.waitForTimeout(300);
+  await desktop.evaluate(() => { const s = document.querySelector("aside.sidebar"); s.scrollTop = s.scrollHeight; });
+  await desktop.waitForTimeout(300);
+  await desktop.screenshot({ path: path.join(shotsDir, "desktop-contents.png"), fullPage: false });
   await desktop.click('nav.tabs button[data-tab="tab-theory"]');
   await desktop.waitForTimeout(500);
   await desktop.screenshot({ path: path.join(shotsDir, "desktop-theory.png"), fullPage: false });
@@ -174,6 +213,18 @@ try {
   await st.close();
   await stCtx.close();
 
+  // --- Opening with a fragment displays that panel ---
+  const fragCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true });
+  await setupLocalCdn(fragCtx);
+  const frag = await fragCtx.newPage();
+  await frag.goto(base + "#theory-poiseuille", { waitUntil: "domcontentloaded" });
+  await frag.waitForSelector("#py-status.ready", { timeout: 120000 });
+  const fragTheoryActive = await frag.$eval("#tab-theory", (el) => el.classList.contains("active"));
+  check("fragment #theory-poiseuille: Theory tab displays", fragTheoryActive);
+  check("fragment #theory-poiseuille: address kept", (await frag.evaluate(() => window.location.hash)) === "#theory-poiseuille");
+  await frag.close();
+  await fragCtx.close();
+
   // --- Mobile ---
   const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
   await setupLocalCdn(mobileCtx);
@@ -193,6 +244,15 @@ try {
     { timeout: 60000 }
   );
   await mobile.screenshot({ path: path.join(shotsDir, "mobile-app.png"), fullPage: false });
+  const mobileContentsOpen = await mobile.$eval("#site-contents", (el) => el.open);
+  check("mobile: Contents block is collapsed", mobileContentsOpen === false);
+  await mobile.click("#site-contents summary");
+  await mobile.waitForTimeout(300);
+  const mobileContentsOpened = await mobile.$eval("#site-contents", (el) => el.open);
+  check("mobile: Contents block opens on tap", mobileContentsOpened);
+  const mobileScrollOpen = await mobile.evaluate(() => document.documentElement.scrollWidth);
+  check("mobile: no horizontal scroll with Contents open", mobileScrollOpen <= 391, "scrollWidth=" + mobileScrollOpen);
+  await mobile.screenshot({ path: path.join(shotsDir, "mobile-contents.png"), fullPage: false });
   await mobile.close();
   await mobileCtx.close();
 } finally {
