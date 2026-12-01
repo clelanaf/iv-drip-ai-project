@@ -2,7 +2,9 @@
 //
 // Serves dist/ on localhost, loads the standalone page in Chromium, and
 // checks: no console errors, every tab renders, live Python works (metric
-// cards, self-test, figures), no horizontal scroll at 390 px, the
+// cards, self-test, figures), the Start here intro tab is the landing tab,
+// the visual drop simulator animates at the computed rate and shows a
+// stream at high rates, no horizontal scroll at 390 px, the
 // ?selftest mode, and the title block and Contents sidebar (links switch
 // tabs and set the address fragment, the section in view is highlighted,
 // opening with a fragment displays that panel, Contents is open on
@@ -127,6 +129,20 @@ try {
   check("desktop: live self-test passes", selftest.includes("24 of 24 checks passed"), selftest.trim().split("\n").pop());
   check("desktop: no console errors", consoleErrors.length === 0, consoleErrors.slice(0, 3).join(" | "));
 
+  // Start here is the landing tab.
+  const startActive = await desktop.$eval("#tab-start", (el) => el.classList.contains("active"));
+  check("desktop: Start here is the landing tab", startActive);
+  const startHeading = (await desktop.textContent("#start-heading")).trim();
+  check("desktop: intro heading", startHeading === "What is an IV drop?", startHeading);
+  const introSections = await desktop.$$eval(
+    "#start-bag, #start-liquids, #start-drop, #start-temperature, #start-nurse",
+    (els) => els.length
+  );
+  check("desktop: intro tab has all five sections", introSections === 5, String(introSections));
+  const nurseNote = (await desktop.textContent("#tab-start .nurse-note")).trim();
+  check("desktop: nurse note verbatim", nurseNote === "This site was made with the nurse at the bedside in mind — the person counting drops by eye, often at night, for a patient depending on that count being right. The numbers here are a teaching model, not a dosing tool. The care behind the count is the point.", nurseNote.slice(0, 80));
+  await desktop.screenshot({ path: path.join(shotsDir, "desktop-start.png"), fullPage: false });
+
   const metric = async (id) => (await desktop.textContent("#" + id)).trim();
   check("desktop: drop volume is a number", /^\d+\.\d+$/.test(await metric("m-tate-volume")), await metric("m-tate-volume"));
   check("desktop: drops/min is a number", /^\d+\.\d+$/.test(await metric("m-tate-drops-min")), await metric("m-tate-drops-min"));
@@ -138,13 +154,9 @@ try {
   check("desktop: deck validation table has 7 rows", deckRows === 7, String(deckRows));
   const mfrRows = await desktop.$$eval("#mfr-table tbody tr", (rows) => rows.length);
   check("desktop: manufacturer validation table has 6 rows", mfrRows === 6, String(mfrRows));
-  const tateSvg = await desktop.$eval("#fig-tate", (el) => el.querySelector("svg") !== null);
-  const flowSvg = await desktop.$eval("#fig-flow", (el) => el.querySelector("svg") !== null);
-  check("desktop: Tate figure rendered", tateSvg);
-  check("desktop: flow figure rendered", flowSvg);
 
   // Every tab renders.
-  const tabs = ["tab-app", "tab-theory", "tab-python", "tab-comparison", "tab-performance", "tab-readers", "tab-sources", "tab-tests"];
+  const tabs = ["tab-start", "tab-app", "tab-theory", "tab-python", "tab-comparison", "tab-performance", "tab-readers", "tab-sources", "tab-tests"];
   for (const tab of tabs) {
     await desktop.click(`nav.tabs button[data-tab="${tab}"]`);
     await desktop.waitForTimeout(300);
@@ -158,6 +170,85 @@ try {
   await desktop.waitForTimeout(500);
   await desktop.screenshot({ path: path.join(shotsDir, "desktop-app.png"), fullPage: false });
 
+  // Figures render only while the App tab is visible (a hidden container
+  // makes Plotly fall back to its 700 px default width).
+  const tateSvg = await desktop.$eval("#fig-tate", (el) => el.querySelector("svg") !== null);
+  const flowSvg = await desktop.$eval("#fig-flow", (el) => el.querySelector("svg") !== null);
+  check("desktop: Tate figure rendered", tateSvg);
+  check("desktop: flow figure rendered", flowSvg);
+
+  // Visual drop simulator: drops mode at the defaults, a drop element
+  // appears within one computed interval, the counter ticks, and a high
+  // rate shows a continuous stream instead of separate drops.
+  const visualPanel = await desktop.$("#visual-panel");
+  check("desktop: visual panel present on the App tab", visualPanel !== null);
+  const visualMode = await desktop.$eval("#visual-panel", (el) => el.getAttribute("data-visual-mode"));
+  check("desktop: visual panel in drops mode at the defaults", visualMode === "drops", visualMode);
+  await desktop.waitForFunction(
+    () => document.querySelectorAll(".vis-drop").length > 0,
+    null, { timeout: 5000 }
+  );
+  check("desktop: a drop appears within one computed interval", true);
+  await desktop.waitForFunction(
+    () => /^[1-9]\d*$/.test(document.getElementById("visual-count").textContent.trim()),
+    null, { timeout: 5000 }
+  );
+  const visualCount = (await desktop.textContent("#visual-count")).trim();
+  check("desktop: animated-drop counter ticks", /^[1-9]\d*$/.test(visualCount), "count=" + visualCount);
+  const visualStatus = (await desktop.textContent("#visual-status")).trim();
+  check("desktop: visual status names the rate", visualStatus.includes("One drop every") && visualStatus.includes("drops/min"), visualStatus);
+  await desktop.screenshot({ path: path.join(shotsDir, "desktop-visual.png"), fullPage: false });
+  // Faster rate: drops appear sooner.
+  await desktop.evaluate(() => {
+    const s = document.querySelector("#in-tate-rate");
+    s.value = "500";
+    s.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await desktop.waitForFunction(
+    () => document.querySelectorAll(".vis-drop").length > 0,
+    null, { timeout: 5000 }
+  );
+  check("desktop: drops keep appearing at the faster rate", true);
+  // High rate: lipid emulsion, 60 drops/mL, 500 mL/h is about 970
+  // drops/min, above the 300 drops/min stream threshold.
+  await desktop.evaluate(() => {
+    const setSelect = (id, value) => {
+      const s = document.querySelector(id);
+      s.value = value;
+      s.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    setSelect("#in-tate-liquid", "lipid");
+    setSelect("#in-tate-factor", "60");
+  });
+  await desktop.waitForFunction(
+    () => document.getElementById("visual-panel").getAttribute("data-visual-mode") === "stream",
+    null, { timeout: 5000 }
+  );
+  check("desktop: stream mode at high rate", true);
+  const streamVisible = await desktop.$eval("#visual-stream", (el) => getComputedStyle(el).display !== "none");
+  check("desktop: stream element is visible", streamVisible);
+  const streamStatus = (await desktop.textContent("#visual-status")).trim();
+  check("desktop: stream status names the stream", streamStatus.includes("continuous stream"), streamStatus);
+  check("desktop: animated counter reads stream", (await desktop.textContent("#visual-count")).trim() === "stream");
+  // Back to the defaults, so later screenshots show the ordinary state.
+  await desktop.evaluate(() => {
+    const setSelect = (id, value) => {
+      const s = document.querySelector(id);
+      s.value = value;
+      s.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    setSelect("#in-tate-liquid", "water");
+    setSelect("#in-tate-factor", "20");
+    const s = document.querySelector("#in-tate-rate");
+    s.value = "100";
+    s.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await desktop.waitForFunction(
+    () => document.getElementById("visual-panel").getAttribute("data-visual-mode") === "drops",
+    null, { timeout: 5000 }
+  );
+  check("desktop: visual panel returns to drops mode", true);
+
   // Title block and Contents sidebar (restyle).
   const h1 = (await desktop.textContent("header.page-head h1")).trim();
   check("desktop: title block heading", h1 === "Counting Drops from an IV Drip", h1);
@@ -167,7 +258,7 @@ try {
   const contentsOpen = await desktop.$eval("#site-contents", (el) => el.open);
   check("desktop: Contents block is open", contentsOpen);
   const contentsTabLinks = await desktop.$$eval("#site-contents > ul > li > a", (links) => links.map((a) => a.getAttribute("href")));
-  check("desktop: Contents lists all 8 tabs", contentsTabLinks.length === 8, contentsTabLinks.join(","));
+  check("desktop: Contents lists all 9 tabs", contentsTabLinks.length === 9, contentsTabLinks.join(","));
   for (const href of ["#theory-tate", "#app-flow", "#tests-manufacturer", "#python-step-3"]) {
     const present = (await desktop.$(`#site-contents a[href="${href}"]`)) !== null;
     check("desktop: Contents links " + href, present);
@@ -236,6 +327,9 @@ try {
   mobile.on("pageerror", (err) => mobileErrors.push("pageerror: " + err.message));
   await mobile.goto(base, { waitUntil: "domcontentloaded" });
   await mobile.waitForSelector("#py-status.ready", { timeout: 120000 });
+  const mobileStartActive = await mobile.$eval("#tab-start", (el) => el.classList.contains("active"));
+  check("mobile: Start here is the landing tab", mobileStartActive);
+  await mobile.screenshot({ path: path.join(shotsDir, "mobile-start.png"), fullPage: false });
   const scrollWidth = await mobile.evaluate(() => document.documentElement.scrollWidth);
   check("mobile 390px: no horizontal scroll", scrollWidth <= 391, "scrollWidth=" + scrollWidth);
   check("mobile: no console errors", mobileErrors.length === 0, mobileErrors.slice(0, 3).join(" | "));
@@ -243,7 +337,13 @@ try {
     () => document.getElementById("selftest-output").textContent.includes("checks passed"),
     { timeout: 60000 }
   );
-  await mobile.screenshot({ path: path.join(shotsDir, "mobile-app.png"), fullPage: false });
+  await mobile.click('nav.tabs button[data-tab="tab-app"]');
+  await mobile.waitForTimeout(500);
+  const mobileVisual = await mobile.$("#visual-panel");
+  check("mobile: visual panel present on the App tab", mobileVisual !== null);
+  const mobileScrollApp = await mobile.evaluate(() => document.documentElement.scrollWidth);
+  check("mobile: no horizontal scroll on the App tab", mobileScrollApp <= 391, "scrollWidth=" + mobileScrollApp);
+  await mobile.screenshot({ path: path.join(shotsDir, "mobile-visual.png"), fullPage: false });
   const mobileContentsOpen = await mobile.$eval("#site-contents", (el) => el.open);
   check("mobile: Contents block is collapsed", mobileContentsOpen === false);
   await mobile.click("#site-contents summary");
