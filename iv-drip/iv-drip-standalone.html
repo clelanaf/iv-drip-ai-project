@@ -9,88 +9,93 @@
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <style>
   * { box-sizing: border-box; }
-  html { background: #ffffff; }
+  html { background: #f6f1e7; }
   body {
-    margin: 0; background: #ffffff; color: #1a1a1a;
+    margin: 0; background: #f6f1e7; color: #26302b;
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     font-size: 16px; line-height: 1.55;
   }
-  a { color: #0072b2; }
-  a:visited { color: #5b4a8a; }
-  header.page-head { padding: 20px 24px 12px 24px; border-bottom: 1px solid #d9d9d9; }
-  header.page-head h1 { margin: 0 0 4px 0; font-size: 1.6rem; line-height: 1.25; }
+  a { color: #3f6b4a; }
+  a:visited { color: #6b5f4a; }
+  header.page-head { padding: 20px 24px 12px 24px; border-bottom: 1px solid #d8cfb8; }
+  header.page-head h1 { margin: 0 0 4px 0; font-size: 1.6rem; line-height: 1.25; color: #2f5233; }
   header.page-head p { margin: 4px 0; }
-  header.page-head .attribution { font-size: 0.9rem; color: #444444; }
+  header.page-head .attribution { font-size: 0.9rem; color: #5a6258; }
   .layout { display: flex; align-items: flex-start; }
   aside.sidebar {
     flex: 0 0 300px; width: 300px; position: sticky; top: 0;
     height: 100vh; overflow-y: auto; padding: 16px;
-    border-right: 1px solid #d9d9d9; background: #f7f7f5;
+    border-right: 1px solid #c9c2ab; background: #dde6d5;
   }
-  aside.sidebar h2 { font-size: 1rem; margin: 18px 0 8px 0; }
+  aside.sidebar h2 { font-size: 1rem; margin: 18px 0 8px 0; color: #2f5233; }
   aside.sidebar h2:first-child { margin-top: 0; }
   aside.sidebar label { display: block; font-size: 0.9rem; margin: 10px 0 2px 0; }
   aside.sidebar select, aside.sidebar input[type="number"] {
     width: 100%; padding: 6px; font-size: 0.95rem;
-    border: 1px solid #999999; border-radius: 4px; background: #ffffff;
+    border: 1px solid #a8a58e; border-radius: 4px; background: #fffdf6;
   }
-  aside.sidebar input[type="range"] { width: 100%; }
-  aside.sidebar .slider-value { font-size: 0.9rem; color: #444444; }
-  aside.sidebar .status { font-size: 0.9rem; padding: 8px; border: 1px solid #999999; border-radius: 4px; background: #ffffff; }
-  aside.sidebar .status.ready { border-color: #009e73; }
-  aside.sidebar .status.error { border-color: #d55e00; }
+  aside.sidebar input[type="range"] { width: 100%; accent-color: #4a7a57; }
+  aside.sidebar .slider-value { font-size: 0.9rem; color: #5a6258; }
+  aside.sidebar .status { font-size: 0.9rem; padding: 8px; border: 1px solid #a8a58e; border-radius: 4px; background: #fffdf6; }
+  aside.sidebar .status.ready { border-color: #4a7a57; }
+  aside.sidebar .status.error { border-color: #b0724f; }
   main { flex: 1 1 auto; min-width: 0; padding: 0 24px 48px 24px; }
-  nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 0; border-bottom: 1px solid #d9d9d9; position: sticky; top: 0; background: #ffffff; z-index: 5; }
+  nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 0; border-bottom: 1px solid #d8cfb8; position: sticky; top: 0; background: #f6f1e7; z-index: 5; }
   nav.tabs button {
-    font-size: 0.95rem; padding: 8px 12px; border: 1px solid #999999;
-    border-radius: 4px; background: #f7f7f5; cursor: pointer; color: #1a1a1a;
+    font-size: 0.95rem; padding: 8px 12px; border: 1px solid #a8a58e;
+    border-radius: 4px; background: #ece5d3; cursor: pointer; color: #26302b;
   }
-  nav.tabs button[aria-selected="true"] { background: #0072b2; color: #ffffff; border-color: #0072b2; }
+  nav.tabs button[aria-selected="true"] { background: #4a7a57; color: #ffffff; border-color: #4a7a57; }
   section.tabpanel { display: none; }
   section.tabpanel.active { display: block; }
-  h2 { font-size: 1.35rem; margin: 28px 0 8px 0; }
-  h3 { font-size: 1.15rem; margin: 22px 0 6px 0; }
+  h2 { font-size: 1.35rem; margin: 28px 0 8px 0; color: #2f5233; }
+  h3 { font-size: 1.15rem; margin: 22px 0 6px 0; color: #2f5233; }
   p { margin: 8px 0; }
   .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
-  .metric { border: 1px solid #999999; border-radius: 6px; padding: 12px; background: #f7f7f5; }
+  .metric { border: 1px solid #c9c2ab; border-radius: 6px; padding: 12px; background: #fffdf6; }
   .metric-value { font-size: 1.5rem; font-weight: 600; }
-  .metric-label { font-size: 0.9rem; color: #444444; }
-  .metric-note { font-size: 0.85rem; color: #444444; }
+  .metric-label { font-size: 0.9rem; color: #5a6258; }
+  .metric-note { font-size: 0.85rem; color: #5a6258; }
   .table-scroll { overflow-x: auto; margin: 12px 0; }
   table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
-  th, td { border: 1px solid #999999; padding: 6px 8px; text-align: right; }
+  th, td { border: 1px solid #c9c2ab; padding: 6px 8px; text-align: right; }
   th:first-child, td:first-child { text-align: left; }
-  th { background: #ececea; }
+  th { background: #ece5d3; }
   .figure { margin: 16px 0; }
   .figure .plot { width: 100%; height: 420px; }
-  figcaption { font-size: 0.9rem; color: #444444; margin-top: 4px; }
-  .assumptions { border: 1px solid #999999; border-radius: 6px; padding: 12px 16px; background: #f7f7f5; margin: 16px 0; }
+  figcaption { font-size: 0.9rem; color: #5a6258; margin-top: 4px; }
+  .assumptions { border: 1px solid #c9c2ab; border-radius: 6px; padding: 12px 16px; background: #f2ecdc; margin: 16px 0; }
   .assumptions h3 { margin-top: 0; }
-  .warning { border: 1px solid #d55e00; border-radius: 6px; padding: 12px 16px; background: #fdf3ec; margin: 16px 0; }
-  details.toc { border: 1px solid #999999; border-radius: 6px; padding: 8px 12px; margin: 16px 0; background: #f7f7f5; }
+  .warning { border: 1px solid #b0724f; border-radius: 6px; padding: 12px 16px; background: #f7efe0; margin: 16px 0; }
+  .nurse-note { border-left: 4px solid #4a7a57; border-radius: 0 6px 6px 0; padding: 12px 16px; background: #fffdf6; margin: 16px 0; }
+  .nurse-note p { margin: 0; }
+  .visual { border: 1px solid #c9c2ab; border-radius: 6px; padding: 12px 16px; background: #fffdf6; margin: 16px 0; text-align: center; }
+  .visual svg { max-width: 100%; height: auto; }
+  .visual-status { font-size: 0.9rem; color: #5a6258; text-align: left; }
+  details.toc { border: 1px solid #c9c2ab; border-radius: 6px; padding: 8px 12px; margin: 16px 0; background: #f2ecdc; }
   details.toc summary { cursor: pointer; font-weight: 600; }
   details.toc ul { margin: 8px 0 4px 0; padding-left: 20px; }
-  details.toc a.active { font-weight: 700; color: #0072b2; }
-  details.site-contents { border: 1px solid #999999; border-radius: 6px; padding: 8px 12px; margin: 16px 0; background: #ffffff; }
+  details.toc a.active { font-weight: 700; color: #3f6b4a; }
+  details.site-contents { border: 1px solid #c9c2ab; border-radius: 6px; padding: 8px 12px; margin: 16px 0; background: #fffdf6; }
   details.site-contents summary { cursor: pointer; font-weight: 600; }
   details.site-contents ul { margin: 8px 0 4px 0; padding-left: 20px; }
   details.site-contents li { margin: 2px 0; }
-  details.site-contents a.active { font-weight: 700; color: #0072b2; }
+  details.site-contents a.active { font-weight: 700; color: #3f6b4a; }
   @media (min-width: 701px) {
     details.toc { position: sticky; top: 64px; }
   }
   .katex-display { overflow-x: auto; overflow-y: hidden; }
   code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-  pre { background: #f7f7f5; border: 1px solid #999999; border-radius: 6px; padding: 12px; overflow-x: auto; font-size: 0.85rem; }
+  pre { background: #f2ecdc; border: 1px solid #c9c2ab; border-radius: 6px; padding: 12px; overflow-x: auto; font-size: 0.85rem; }
   code { font-size: 0.9rem; }
-  .step { border: 1px solid #999999; border-radius: 6px; padding: 12px 16px; margin: 12px 0; background: #ffffff; }
+  .step { border: 1px solid #c9c2ab; border-radius: 6px; padding: 12px 16px; margin: 12px 0; background: #fffdf6; }
   .step h3 { margin-top: 0; }
   .step-value { font-weight: 600; }
   .bibliography { font-size: 0.95rem; }
   .bibliography li { margin: 8px 0; }
   @media (max-width: 700px) {
     .layout { display: block; }
-    aside.sidebar { position: static; width: auto; height: auto; border-right: none; border-bottom: 1px solid #d9d9d9; }
+    aside.sidebar { position: static; width: auto; height: auto; border-right: none; border-bottom: 1px solid #c9c2ab; }
     main { padding: 0 16px 48px 16px; }
     header.page-head { padding: 16px 16px 8px 16px; }
     nav.tabs { position: static; overflow-x: auto; flex-wrap: nowrap; }
@@ -162,7 +167,8 @@
 </aside>
 <main>
 <nav class="tabs" aria-label="Sections">
-  <button data-tab="tab-app" aria-selected="true">App</button>
+  <button data-tab="tab-start" aria-selected="true">Start here</button>
+  <button data-tab="tab-app" aria-selected="false">App</button>
   <button data-tab="tab-theory" aria-selected="false">Theory</button>
   <button data-tab="tab-python" aria-selected="false">Python</button>
   <button data-tab="tab-comparison" aria-selected="false">Comparison</button>
@@ -172,7 +178,32 @@
   <button data-tab="tab-tests" aria-selected="false">Tests</button>
 </nav>
 
-<section class="tabpanel active" id="tab-app" aria-label="App">
+<section class="tabpanel active" id="tab-start" aria-label="Start here">
+  <h2 id="start-heading">What is an IV drop?</h2>
+  <details class="toc" id="start-toc"><summary>Contents</summary><ul></ul></details>
+  <p>An intravenous drip, usually called an IV drip, delivers fluid into a vein, a blood vessel that carries blood back toward the heart, one drop at a time. This page explains the parts of a drip in plain words. The simulator on the <a href="#tab-app" data-tab-link="tab-app">App</a> tab lets the reader change the liquid, the temperature, and the ordered rate and watch the drop count change.</p>
+  <h2 id="start-bag">What an IV bag is</h2>
+  <p>An IV bag is a sterile, sealed bag of fluid. Sterile means free of germs. The bag hangs from a stand above the patient, and gravity pulls the fluid down through a length of tubing and into a vein through a thin tube called a catheter. A roller clamp on the tubing squeezes the tube to slow or stop the flow. A drip chamber, a small transparent cylinder in the tubing below the bag, is where the drops form and fall, so they can be counted by eye.</p>
+  <h2 id="start-liquids">What goes into it</h2>
+  <p>The simulator covers seven liquids:</p>
+  <ul>
+    <li><strong>Water</strong> — the reference liquid; the drop factor printed on the tubing is measured with water.</li>
+    <li><strong>0.9% saline</strong> — salt water at the same salt concentration as blood plasma, the liquid part of blood; the most common IV fluid.</li>
+    <li><strong>D5W</strong> — 5% dextrose, a sugar, in water.</li>
+    <li><strong>Lactated Ringer&rsquo;s</strong> — salt water with lactate and other salts, close in composition to blood plasma.</li>
+    <li><strong>5% albumin / plasma</strong> — a solution of albumin, a protein found in blood; plasma is the liquid part of blood.</li>
+    <li><strong>Whole blood</strong> — blood as donated, cells and plasma together.</li>
+    <li><strong>Lipid emulsion 20%</strong> — a milky fluid of tiny droplets of fat in water, used for nutrition.</li>
+  </ul>
+  <h2 id="start-drop">What a drop is</h2>
+  <p>Fluid gathers at the tip inside the drip chamber. Surface tension, the force that holds a liquid surface together, holds the drop to the tip while gravity pulls it down. The drop grows until its weight overcomes the surface tension force, then it falls. The drop factor printed on the tubing is the number of drops in one millilitre (mL), a thousandth of a litre, measured with water: a 20 drops/mL set makes 20 water drops per millilitre. Because drop size depends on the liquid, the same tubing makes different-sized drops for different liquids. Counting drops therefore measures the flow rate only when the drop size is known. The balance of forces is stated as Tate&rsquo;s law on the <a href="#theory-tate" data-tab-link="tab-theory">Theory</a> tab.</p>
+  <h2 id="start-temperature">Temperature</h2>
+  <p>Warmer liquid has lower surface tension, so a drop breaks away sooner and is smaller, and more drops fit in a millilitre. Colder liquid has higher surface tension, so drops are bigger and fewer fit in a millilitre. Counting the printed number therefore delivers less when the liquid is warm and more when it is cold. For water at an ordered rate of 100 mL/h with a 20 drops/mL set, the counted drops deliver 104% of the intended volume at 0 &deg;C, 100% at 20 &deg;C, and 96% at 40 &deg;C: a cold bag over-delivers by about 4% and a warm bag under-delivers by about 4%. The temperature model behind these numbers is on the <a href="#theory-temp" data-tab-link="tab-theory">Theory</a> tab.</p>
+  <h2 id="start-nurse">A note for the nurse</h2>
+  <div class="nurse-note"><p>This site was made with the nurse at the bedside in mind &mdash; the person counting drops by eye, often at night, for a patient depending on that count being right. The numbers here are a teaching model, not a dosing tool. The care behind the count is the point.</p></div>
+</section>
+
+<section class="tabpanel" id="tab-app" aria-label="App">
   <h2 id="app-drop-size">Drop-size simulator</h2>
   <p>A drop falls when its weight equals the surface tension force around the tip. The tip radius is calibrated so that water at 20 &deg;C gives exactly the printed drop factor. Change the liquid, drop factor, temperature, or ordered rate in the sidebar; every number below is computed in Python.</p>
   <div class="metrics">
@@ -180,8 +211,29 @@
     <div class="metric"><div class="metric-value" id="m-tate-volume">&mdash;</div><div class="metric-label">Drop volume (mL)</div></div>
     <div class="metric"><div class="metric-value" id="m-tate-drops-ml">&mdash;</div><div class="metric-label">Drops per mL</div></div>
     <div class="metric"><div class="metric-value" id="m-tate-drops-min">&mdash;</div><div class="metric-label">Drops per min</div></div>
-    <div class="metric"><div class="metric-value" id="m-tate-drops-15s">&mdash;</div><div class="metric-label">Drops in 15 s</div></div>
+    <div class="metric"><div class="metric-value" id="m-tate-drops-15s">&mdash;</div><div class="metric-label">Drops in 15 s</div><div class="metric-note">Animated in the last 15 s: <span id="visual-count">&mdash;</span></div></div>
     <div class="metric"><div class="metric-value" id="m-tate-delivered">&mdash;</div><div class="metric-label">Delivered if counted by printed factor (%)</div></div>
+  </div>
+  <h3 id="app-visual">Watch the drops</h3>
+  <p>The drops below fall at the rate the model computes from the sidebar inputs. Above about 300 drops/min the flow is a continuous stream, not countable drops.</p>
+  <div class="visual" id="visual-panel" data-visual-mode="loading">
+    <svg id="visual-svg" viewBox="0 0 320 400" width="320" height="400" role="img" aria-label="Drawing of an IV bag, tubing, and drip chamber with drops falling">
+      <line x1="160" y1="8" x2="160" y2="22" stroke="#33512f" stroke-width="3"/>
+      <rect x="112" y="22" width="96" height="104" rx="12" fill="#fffdf6" stroke="#33512f" stroke-width="2"/>
+      <rect x="120" y="58" width="80" height="60" rx="6" fill="#7fae8a"/>
+      <rect x="152" y="126" width="16" height="12" fill="#fffdf6" stroke="#33512f" stroke-width="2"/>
+      <line x1="160" y1="138" x2="160" y2="168" stroke="#33512f" stroke-width="3"/>
+      <rect x="136" y="168" width="48" height="122" rx="10" fill="#f2f7ee" stroke="#33512f" stroke-width="2"/>
+      <path d="M156,168 L164,168 L160,182 Z" fill="#33512f"/>
+      <rect x="140" y="252" width="40" height="34" rx="6" fill="#7fae8a"/>
+      <line x1="160" y1="290" x2="160" y2="392" stroke="#33512f" stroke-width="3"/>
+      <rect id="visual-stream" x="158" y="182" width="4" height="70" fill="#4a7a57" style="display:none"/>
+      <g id="visual-drops"></g>
+      <text x="104" y="70" text-anchor="end" font-size="12" fill="#26302b">IV bag</text>
+      <text x="104" y="230" text-anchor="end" font-size="12" fill="#26302b">Drip chamber</text>
+      <text x="104" y="388" text-anchor="end" font-size="12" fill="#26302b">To the patient</text>
+    </svg>
+    <p class="visual-status" id="visual-status">Waiting for Python to load.</p>
   </div>
   <h3 id="app-comparison">Comparison across liquids</h3>
   <p>All liquids at the current drop factor, temperature, and ordered rate. The delivered column is the volume delivered when the printed factor is counted, as a percentage of the intended volume.</p>
@@ -1106,7 +1158,11 @@ def app_flow_figure():
 <script>
 (function () {
   "use strict";
-  var OKABE = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442"];
+  // Muted green scale for the figures: seven steps from deep to pale green,
+  // so the series stay distinct in grayscale. Marker symbols and dash
+  // patterns differ as well, so colour is never the only encoding.
+  var GREENS = ["#24402b", "#33512f", "#466b47", "#5d8a63", "#77a37e", "#96bfa0", "#b7d3bc"];
+  var DASHES = ["solid", "dash", "dot", "dashdot", "longdash", "longdashdot", "dashdot"];
   function $(id) { return document.getElementById(id); }
   function fmt(x, digits) { return Number(x).toFixed(digits); }
   function signed(x, digits) {
@@ -1114,11 +1170,16 @@ def app_flow_figure():
     return (v >= 0 ? "+" : "") + v.toFixed(digits);
   }
 
-  var TAB_IDS = ["tab-app", "tab-theory", "tab-python", "tab-comparison", "tab-performance", "tab-readers", "tab-sources", "tab-tests"];
+  var TAB_IDS = ["tab-start", "tab-app", "tab-theory", "tab-python", "tab-comparison", "tab-performance", "tab-readers", "tab-sources", "tab-tests"];
   var pyodide = null;
   var pyReady = false;
   var lastTateFig = null;
   var lastFlowFig = null;
+  var lastDpm = null;
+  var visualTimer = null;
+  var visualIntervalMs = null;
+  var visualMode = "loading";
+  var visualDropTimes = [];
 
   function showTab(id) {
     TAB_IDS.forEach(function (t) { $(t).classList.toggle("active", t === id); });
@@ -1128,10 +1189,19 @@ def app_flow_figure():
     if (window.history && window.history.replaceState) {
       window.history.replaceState(null, "", "#" + id);
     }
-    if (id === "tab-app" && pyReady) { renderFigures(); }
+    if (id === "tab-app" && pyReady) {
+      renderFigures();
+      if (lastDpm !== null) { updateVisual(lastDpm); }
+    }
   }
   document.querySelectorAll("nav.tabs button").forEach(function (b) {
     b.addEventListener("click", function () { showTab(b.getAttribute("data-tab")); });
+  });
+  // Links inside the prose that lead to another tab: switch the tab first;
+  // the browser then sets the address to the link's fragment, as with the
+  // Contents links.
+  document.querySelectorAll("a[data-tab-link]").forEach(function (a) {
+    a.addEventListener("click", function () { showTab(a.getAttribute("data-tab-link")); });
   });
 
   function openFromHash() {
@@ -1279,30 +1349,41 @@ def app_flow_figure():
   }
 
   function renderFigures() {
+    // A figure rendered while its tab is hidden measures a zero-width
+    // container and falls back to Plotly's 700 px default, which overflows
+    // a phone screen; render only while the App tab is visible. The data
+    // is kept in lastTateFig/lastFlowFig and rendered when the tab opens.
+    if (!$("tab-app").classList.contains("active")) { return; }
     if (!lastTateFig || !lastFlowFig || typeof Plotly === "undefined") { return; }
     var tateTraces = lastTateFig.series.map(function (s, i) {
       return {
         x: s.x, y: s.y, mode: "lines+markers", name: s.name,
-        line: { color: OKABE[i % OKABE.length] },
-        marker: { color: OKABE[i % OKABE.length], symbol: i }
+        line: { color: GREENS[i % GREENS.length], dash: DASHES[i % DASHES.length], width: 2 },
+        marker: { color: GREENS[i % GREENS.length], symbol: i }
       };
     });
     Plotly.react("fig-tate", tateTraces, {
       xaxis: { title: "Temperature (°C)" },
       yaxis: { title: "Drops per mL" },
       legend: { orientation: "h", y: -0.25 },
-      margin: { t: 10, r: 10, b: 60, l: 60 }
+      margin: { t: 10, r: 10, b: 60, l: 60 },
+      font: { color: "#26302b" },
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "#fffdf6"
     }, { responsive: true });
     var gauges = lastFlowFig.gauges.map(function (g) { return g + "G"; });
     Plotly.react("fig-flow", [
-      { x: gauges, y: lastFlowFig.computed, type: "bar", name: "Model, wide open", marker: { color: OKABE[0] } },
-      { x: gauges, y: lastFlowFig.manufacturer, mode: "markers", name: "MedSource Labs", marker: { color: OKABE[5], size: 12, symbol: "x" } },
-      { x: gauges, y: lastFlowFig.fda, mode: "markers", name: "FDA 510(k) K131555", marker: { color: OKABE[1], size: 10, symbol: "circle-open" } }
+      { x: gauges, y: lastFlowFig.computed, type: "bar", name: "Model, wide open", marker: { color: "#5d8a63" } },
+      { x: gauges, y: lastFlowFig.manufacturer, mode: "markers", name: "MedSource Labs", marker: { color: "#24402b", size: 12, symbol: "x" } },
+      { x: gauges, y: lastFlowFig.fda, mode: "markers", name: "FDA 510(k) K131555", marker: { color: "#8a7a5a", size: 10, symbol: "circle-open" } }
     ], {
       xaxis: { title: "Catheter gauge" },
       yaxis: { title: "Flow (mL/min)", type: "log" },
       legend: { orientation: "h", y: -0.25 },
-      margin: { t: 10, r: 10, b: 60, l: 60 }
+      margin: { t: 10, r: 10, b: 60, l: 60 },
+      font: { color: "#26302b" },
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "#fffdf6"
     }, { responsive: true });
   }
 
@@ -1332,6 +1413,67 @@ def app_flow_figure():
     setStep("prescription", 'c, status = prescription_closure(' + f.gauge + ', "' + f.fluid + '", ' + f.height + ', ' + f.ordered + ')', rxText);
   }
 
+  // Visual simulator: drops fall in the drip-chamber drawing at the rate
+  // the Python model computes. Display only: the interval comes from the
+  // drops-per-minute value returned by Python; no model arithmetic here.
+  // Above 300 drops/min the drawing shows a continuous stream instead of
+  // separate drops. Before Python is ready the drawing is static.
+  function visualSetMode(mode) {
+    visualMode = mode;
+    $("visual-panel").setAttribute("data-visual-mode", mode);
+    $("visual-stream").style.display = mode === "stream" ? "" : "none";
+    $("visual-count").textContent = mode === "stream" ? "stream" : String(visualDropTimes.length);
+  }
+
+  function visualStop() {
+    if (visualTimer !== null) { clearTimeout(visualTimer); visualTimer = null; }
+  }
+
+  function visualSpawnDrop() {
+    if (!pyReady || visualMode !== "drops") { return; }
+    if (!$("tab-app").classList.contains("active")) { visualStop(); return; }
+    var NS = "http://www.w3.org/2000/svg";
+    var drop = document.createElementNS(NS, "path");
+    drop.setAttribute("d", "M160,182 C155,189 153,192 153,196 A7,7 0 1,0 167,196 C167,192 165,189 160,182 Z");
+    drop.setAttribute("fill", "#4a7a57");
+    drop.setAttribute("class", "vis-drop");
+    $("visual-drops").appendChild(drop);
+    var now = Date.now();
+    visualDropTimes.push(now);
+    var cutoff = now - 15000;
+    while (visualDropTimes.length > 0 && visualDropTimes[0] < cutoff) { visualDropTimes.shift(); }
+    $("visual-count").textContent = String(visualDropTimes.length);
+    var anim = drop.animate([
+      { transform: "translateY(0px)", opacity: 1 },
+      { transform: "translateY(70px)", opacity: 1, offset: 0.85 },
+      { transform: "translateY(70px)", opacity: 0 }
+    ], { duration: 700, easing: "cubic-bezier(0.5, 0, 1, 1)" });
+    anim.onfinish = function () { drop.remove(); };
+    visualTimer = setTimeout(visualSpawnDrop, visualIntervalMs);
+  }
+
+  function updateVisual(dpm) {
+    if (!pyReady) { return; }
+    lastDpm = dpm;
+    if (dpm > 300) {
+      visualStop();
+      if (visualMode !== "stream") { visualSetMode("stream"); }
+      $("visual-status").textContent = "A continuous stream at " + fmt(dpm, 1) + " drops/min — too fast to count as separate drops.";
+      return;
+    }
+    var intervalMs = 60000 / dpm;
+    $("visual-status").textContent = "One drop every " + fmt(intervalMs / 1000, 1) + " s at " + fmt(dpm, 1) + " drops/min.";
+    var changed = visualIntervalMs === null || Math.abs(intervalMs - visualIntervalMs) / visualIntervalMs > 0.05;
+    visualIntervalMs = intervalMs;
+    if (visualMode !== "drops") { visualSetMode("drops"); changed = true; }
+    if (changed || visualTimer === null) {
+      visualStop();
+      if ($("tab-app").classList.contains("active")) {
+        visualTimer = setTimeout(visualSpawnDrop, intervalMs);
+      }
+    }
+  }
+
   function computeAll() {
     if (!pyReady) { return; }
     var t0 = performance.now();
@@ -1344,6 +1486,7 @@ def app_flow_figure():
     $("m-tate-drops-min").textContent = fmt(tate.drops_per_min, 1);
     $("m-tate-drops-15s").textContent = fmt(tate.drops_in_15_s, 1);
     $("m-tate-delivered").textContent = fmt(tate.delivered_percent, 0);
+    updateVisual(tate.drops_per_min);
     var tateRows = callPy("app_tate_table", [t.temp, t.factor, t.rate]);
     fillTableBody("tate-table", tateRows.map(function (row) {
       return [row.name, fmt(row.drops_per_ml, 1), fmt(row.drops_per_min, 1), fmt(row.drops_in_15_s, 1), fmt(row.delivered_percent, 0)];
