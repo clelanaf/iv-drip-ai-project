@@ -254,7 +254,7 @@ try {
   check("desktop: title block heading", h1 === "Counting Drops from an IV Drip", h1);
   const attrib = (await desktop.textContent("header.page-head .attribution")).trim();
   check("desktop: title block course line", attrib.includes("Undergraduate fluid mechanics course project, 2026"), attrib.slice(0, 80));
-  check("desktop: title block names the group", ["Alyssa Cleland", "Layla Kerns", "Krya Cummings"].every((n) => attrib.includes(n)), attrib.slice(0, 140));
+  check("desktop: title block names the group", ["Alyssa Cleland", "Layla Kerns", "Kyra Cummings"].every((n) => attrib.includes(n)), attrib.slice(0, 140));
   const contentsOpen = await desktop.$eval("#site-contents", (el) => el.open);
   check("desktop: Contents block is open", contentsOpen);
   const contentsTabLinks = await desktop.$$eval("#site-contents > ul > li > a", (links) => links.map((a) => a.getAttribute("href")));
