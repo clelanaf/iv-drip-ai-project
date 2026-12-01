@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Counting drops from an IV drip — IV drip AI project</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html { background: #ffffff; }
+  body {
+    margin: 0; background: #ffffff; color: #1a1a1a;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px; line-height: 1.55;
+  }
+  a { color: #0072b2; }
+  a:visited { color: #5b4a8a; }
+  header.page-head { padding: 20px 24px 12px 24px; border-bottom: 1px solid #d9d9d9; }
+  header.page-head h1 { margin: 0 0 4px 0; font-size: 1.6rem; line-height: 1.25; }
+  header.page-head p { margin: 4px 0; }
+  header.page-head .attribution { font-size: 0.9rem; color: #444444; }
+  .layout { display: flex; align-items: flex-start; }
+  aside.sidebar {
+    flex: 0 0 300px; width: 300px; position: sticky; top: 0;
+    height: 100vh; overflow-y: auto; padding: 16px;
+    border-right: 1px solid #d9d9d9; background: #f7f7f5;
+  }
+  aside.sidebar h2 { font-size: 1rem; margin: 18px 0 8px 0; }
+  aside.sidebar h2:first-child { margin-top: 0; }
+  aside.sidebar label { display: block; font-size: 0.9rem; margin: 10px 0 2px 0; }
+  aside.sidebar select, aside.sidebar input[type="number"] {
+    width: 100%; padding: 6px; font-size: 0.95rem;
+    border: 1px solid #999999; border-radius: 4px; background: #ffffff;
+  }
+  aside.sidebar input[type="range"] { width: 100%; }
+  aside.sidebar .slider-value { font-size: 0.9rem; color: #444444; }
+  aside.sidebar .status { font-size: 0.9rem; padding: 8px; border: 1px solid #999999; border-radius: 4px; background: #ffffff; }
+  aside.sidebar .status.ready { border-color: #009e73; }
+  aside.sidebar .status.error { border-color: #d55e00; }
+  main { flex: 1 1 auto; min-width: 0; padding: 0 24px 48px 24px; }
+  nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 0; border-bottom: 1px solid #d9d9d9; position: sticky; top: 0; background: #ffffff; z-index: 5; }
+  nav.tabs button {
+    font-size: 0.95rem; padding: 8px 12px; border: 1px solid #999999;
+    border-radius: 4px; background: #f7f7f5; cursor: pointer; color: #1a1a1a;
+  }
+  nav.tabs button[aria-selected="true"] { background: #0072b2; color: #ffffff; border-color: #0072b2; }
+  section.tabpanel { display: none; }
+  section.tabpanel.active { display: block; }
+  h2 { font-size: 1.35rem; margin: 28px 0 8px 0; }
+  h3 { font-size: 1.15rem; margin: 22px 0 6px 0; }
+  p { margin: 8px 0; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+  .metric { border: 1px solid #999999; border-radius: 6px; padding: 12px; background: #f7f7f5; }
+  .metric-value { font-size: 1.5rem; font-weight: 600; }
+  .metric-label { font-size: 0.9rem; color: #444444; }
+  .metric-note { font-size: 0.85rem; color: #444444; }
+  .table-scroll { overflow-x: auto; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border: 1px solid #999999; padding: 6px 8px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { background: #ececea; }
+  .figure { margin: 16px 0; }
+  .figure .plot { width: 100%; height: 420px; }
+  figcaption { font-size: 0.9rem; color: #444444; margin-top: 4px; }
+  .assumptions { border: 1px solid #999999; border-radius: 6px; padding: 12px 16px; background: #f7f7f5; margin: 16px 0; }
+  .assumptions h3 { margin-top: 0; }
+  .warning { border: 1px solid #d55e00; border-radius: 6px; padding: 12px 16px; background: #fdf3ec; margin: 16px 0; }
+  details.toc { border: 1px solid #999999; border-radius: 6px; padding: 8px 12px; margin: 16px 0; background: #f7f7f5; }
+  details.toc summary { cursor: pointer; font-weight: 600; }
+  details.toc ul { margin: 8px 0 4px 0; padding-left: 20px; }
+  details.toc a.active { font-weight: 700; color: #0072b2; }
+  @media (min-width: 701px) {
+    details.toc { position: sticky; top: 64px; }
+  }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  pre { background: #f7f7f5; border: 1px solid #999999; border-radius: 6px; padding: 12px; overflow-x: auto; font-size: 0.85rem; }
+  code { font-size: 0.9rem; }
+  .step { border: 1px solid #999999; border-radius: 6px; padding: 12px 16px; margin: 12px 0; background: #ffffff; }
+  .step h3 { margin-top: 0; }
+  .step-value { font-weight: 600; }
+  .bibliography { font-size: 0.95rem; }
+  .bibliography li { margin: 8px 0; }
+  @media (max-width: 700px) {
+    .layout { display: block; }
+    aside.sidebar { position: static; width: auto; height: auto; border-right: none; border-bottom: 1px solid #d9d9d9; }
+    main { padding: 0 16px 48px 16px; }
+    header.page-head { padding: 16px 16px 8px 16px; }
+    nav.tabs { position: static; overflow-x: auto; flex-wrap: nowrap; }
+    .figure .plot { height: 320px; }
+  }
+</style>
+</head>
+<body>
+<header class="page-head">
+  <h1>Counting drops from an IV drip</h1>
+  <p>Why the same drop count delivers different volumes for different liquids: a Tate&rsquo;s law drop-size simulator and a Hagen&ndash;Poiseuille flow calculator.</p>
+  <p class="attribution">Group of four: Alyssa Cleland, Layla Kerns, Krya Cummings, and a fourth member (name not supplied). Plan and first simulator built with Claude; independent critique and this site built with Muse. Teaching demonstration, not a dosing tool.</p>
+</header>
+<div class="layout">
+<aside class="sidebar" aria-label="Inputs">
+  <h2>Python</h2>
+  <p class="status" id="py-status">Python is loading&hellip;</p>
+  <h2>Drop-size simulator</h2>
+  <label for="in-tate-liquid">Liquid</label>
+  <select id="in-tate-liquid" disabled>
+    <option value="water">Water</option>
+    <option value="saline">0.9% saline</option>
+    <option value="d5w">D5W</option>
+    <option value="lactated_ringers">Lactated Ringer&rsquo;s</option>
+    <option value="plasma">5% albumin / plasma</option>
+    <option value="blood">Whole blood</option>
+    <option value="lipid">Lipid emulsion 20%</option>
+  </select>
+  <label for="in-tate-factor">Tubing drop factor (drops/mL)</label>
+  <select id="in-tate-factor" disabled>
+    <option value="15">15</option>
+    <option value="20" selected>20</option>
+    <option value="60">60</option>
+  </select>
+  <label for="in-tate-temp">Temperature (&deg;C)</label>
+  <input type="range" id="in-tate-temp" min="0" max="40" step="1" value="20" disabled>
+  <span class="slider-value" id="in-tate-temp-value">20 &deg;C</span>
+  <label for="in-tate-rate">Ordered rate (mL/h)</label>
+  <input type="range" id="in-tate-rate" min="1" max="500" step="1" value="100" disabled>
+  <span class="slider-value" id="in-tate-rate-value">100 mL/h</span>
+  <h2>Flow calculator</h2>
+  <label for="in-flow-gauge">Catheter gauge</label>
+  <select id="in-flow-gauge" disabled>
+    <option value="14">14G</option>
+    <option value="16">16G</option>
+    <option value="18">18G</option>
+    <option value="20" selected>20G</option>
+    <option value="22">22G</option>
+    <option value="24">24G</option>
+  </select>
+  <label for="in-flow-fluid">Fluid</label>
+  <select id="in-flow-fluid" disabled>
+    <option value="saline">0.9% saline</option>
+    <option value="blood">Whole blood</option>
+  </select>
+  <label for="in-flow-height">Bag height h (m)</label>
+  <input type="range" id="in-flow-height" min="0.1" max="2.0" step="0.05" value="0.8" disabled>
+  <span class="slider-value" id="in-flow-height-value">0.80 m</span>
+  <label for="in-flow-closure">Roller clamp closure</label>
+  <input type="range" id="in-flow-closure" min="0" max="0.99" step="0.01" value="0" disabled>
+  <span class="slider-value" id="in-flow-closure-value">0.00 (wide open)</span>
+  <label for="in-flow-bag">Bag volume (mL)</label>
+  <input type="range" id="in-flow-bag" min="100" max="1000" step="50" value="1000" disabled>
+  <span class="slider-value" id="in-flow-bag-value">1000 mL</span>
+  <label for="in-flow-ordered">Ordered rate, prescription mode (mL/h)</label>
+  <input type="range" id="in-flow-ordered" min="10" max="500" step="5" value="100" disabled>
+  <span class="slider-value" id="in-flow-ordered-value">100 mL/h</span>
+</aside>
+<main>
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="tab-app" aria-selected="true">App</button>
+  <button data-tab="tab-theory" aria-selected="false">Theory</button>
+  <button data-tab="tab-python" aria-selected="false">Python</button>
+  <button data-tab="tab-comparison" aria-selected="false">Comparison</button>
+  <button data-tab="tab-performance" aria-selected="false">Performance</button>
+  <button data-tab="tab-readers" aria-selected="false">For Python readers</button>
+  <button data-tab="tab-sources" aria-selected="false">Sources</button>
+  <button data-tab="tab-tests" aria-selected="false">Tests</button>
+</nav>
+
+<section class="tabpanel active" id="tab-app" aria-label="App">
+  <h2 id="app-drop-size">Drop-size simulator</h2>
+  <p>A drop falls when its weight equals the surface tension force around the tip. The tip radius is calibrated so that water at 20 &deg;C gives exactly the printed drop factor. Change the liquid, drop factor, temperature, or ordered rate in the sidebar; every number below is computed in Python.</p>
+  <div class="metrics">
+    <div class="metric"><div class="metric-value" id="m-tate-tip">&mdash;</div><div class="metric-label">Tip radius (mm)</div></div>
+    <div class="metric"><div class="metric-value" id="m-tate-volume">&mdash;</div><div class="metric-label">Drop volume (mL)</div></div>
+    <div class="metric"><div class="metric-value" id="m-tate-drops-ml">&mdash;</div><div class="metric-label">Drops per mL</div></div>
+    <div class="metric"><div class="metric-value" id="m-tate-drops-min">&mdash;</div><div class="metric-label">Drops per min</div></div>
+    <div class="metric"><div class="metric-value" id="m-tate-drops-15s">&mdash;</div><div class="metric-label">Drops in 15 s</div></div>
+    <div class="metric"><div class="metric-value" id="m-tate-delivered">&mdash;</div><div class="metric-label">Delivered if counted by printed factor (%)</div></div>
+  </div>
+  <h3 id="app-comparison">Comparison across liquids</h3>
+  <p>All liquids at the current drop factor, temperature, and ordered rate. The delivered column is the volume delivered when the printed factor is counted, as a percentage of the intended volume.</p>
+  <div class="table-scroll"><table id="tate-table">
+    <thead><tr><th>Liquid</th><th>Drops per mL</th><th>Drops per min</th><th>Drops in 15 s</th><th>Delivered (%)</th></tr></thead>
+    <tbody><tr><td colspan="5">Python is loading&hellip;</td></tr></tbody>
+  </table></div>
+  <div class="figure"><div class="plot" id="fig-tate"></div>
+  <figcaption>Fig. 1 | Drops per millilitre rise as the temperature rises, because surface tension falls with temperature; blood, plasma, and lipid emulsion stay well above water at every temperature.</figcaption></div>
+  <h2 id="app-flow">Flow calculator</h2>
+  <p>The Hagen&ndash;Poiseuille flow rate through the catheter, the giving-set tubing, and the roller clamp as resistances in series. The drop rate below is the link between the two models: drops per minute equals the flow rate multiplied by the drops per millilitre at the drop factor and temperature set in the drop-size panel.</p>
+  <div class="metrics">
+    <div class="metric"><div class="metric-value" id="m-flow-rate">&mdash;</div><div class="metric-label">Flow rate (mL/h)</div></div>
+    <div class="metric"><div class="metric-value" id="m-flow-drops-min">&mdash;</div><div class="metric-label">Drop rate (drops/min)</div></div>
+    <div class="metric"><div class="metric-value" id="m-flow-re">&mdash;</div><div class="metric-label">Reynolds number</div><div class="metric-note" id="m-flow-regime">&mdash;</div></div>
+    <div class="metric"><div class="metric-value" id="m-flow-empty">&mdash;</div><div class="metric-label">Time to empty the bag (h)</div></div>
+    <div class="metric"><div class="metric-value" id="m-flow-rx">&mdash;</div><div class="metric-label">Prescription mode: estimated clamp closure</div></div>
+  </div>
+  <div class="figure"><div class="plot" id="fig-flow"></div>
+  <figcaption>Fig. 2 | Wide-open flow against catheter gauge at a bag height of 1.0 m, saline, on a logarithmic scale, with the manufacturer gravity-flow values. The model overpredicts the wide-open flow by a factor of 1.6 to 2.6.</figcaption></div>
+  <div class="assumptions">
+    <h3 id="app-assumptions">Assumptions</h3>
+    <ul>
+      <li>The bag height \(h\) is the vertical distance from the fluid surface in the bag to the cannula tip, in metres.</li>
+      <li>Catheter inner radii and lengths are nominal and uncited; because the flow scales as the fourth power of the radius, a 10% radius error changes the flow by about 46%.</li>
+      <li>Venous back-pressure is 7 mmHg (about 933 Pa).</li>
+      <li>Blood is treated as a Newtonian fluid with viscosity 3.5 mPa&middot;s; blood is shear-thinning, so this value is approximate and no non-Newtonian model is used.</li>
+      <li>The roller clamp is a compressed 5 mm tubing segment whose radius is the tubing radius multiplied by one minus the closure.</li>
+      <li>The friction factor and the giving-set resistance are constant over the infusion; the bag level falling as the bag drains is noted in the Theory tab and not simulated.</li>
+    </ul>
+  </div>
+  <div class="warning">
+    <p><strong>Reading the outputs.</strong> Maintenance fluids are typically ordered at 75&ndash;125 mL/h. Above about 300 drops/min the flow is a continuous stream, not countable drops. A time to empty past a day means the ordered rate is too slow for the bag volume. When the Reynolds number is above 2000 the flow is turbulent and the computed rate is an upper bound, not a prediction of the delivered rate.</p>
+  </div>
+</section>
+
+<section class="tabpanel" id="tab-theory" aria-label="Theory">
+  <h2 id="theory-heading">Theory</h2>
+  <details class="toc" id="theory-toc"><summary>Contents</summary><ul></ul></details>
+  <h2 id="theory-tate">Drop formation and Tate&rsquo;s law</h2>
+  <p>A drop of liquid of mass \(m\), in kilograms, hangs from a tip of radius \(r\), in metres. The surface tension \(\gamma\), in newtons per metre, pulls upward around the circumference of the tip, while gravity pulls the drop downward. The drop falls when its weight equals the surface tension force <a href="#ref-1">[1]</a>:</p>
+  <p>\[m g = 2 \pi r \gamma f\]</p>
+  <p>Here \(g\) is the gravitational acceleration, \(9.81\ \mathrm{m\,s^{-2}}\), and \(f\) is the Harkins&ndash;Brown correction factor, dimensionless, about \(0.6\) to \(1.0\). The factor \(f\) corrects for the liquid left behind on the tip when the drop detaches; without it the law overpredicts the drop weight.</p>
+  <p>The drop volume \(V\), in cubic metres, follows from the drop mass and the density \(\rho\), in kilograms per cubic metre, through \(V = m / \rho\):</p>
+  <p>\[V = \frac{2 \pi r \gamma f}{\rho g}\]</p>
+  <p>The drops per millilitre \(n\), in drops per millilitre, is the reciprocal of the drop volume expressed in millilitres:</p>
+  <p>\[n = \frac{1\ \mathrm{mL}}{V}\]</p>
+  <p>At an ordered flow rate \(Q\), in millilitres per hour, the drop rate is the flow rate multiplied by the drops per millilitre, converted from hours to minutes:</p>
+  <p>\[\text{drops/min} = \frac{Q\, n}{60}\]</p>
+  <p>The tip radius \(r\) is not measured directly. It is calibrated so that water at \(20\ ^{\circ}\mathrm{C}\) gives exactly the printed drop factor: the calibration solves \(V = 2 \pi r \gamma f / (\rho g)\) for \(r\) with \(V\) set to one millilitre divided by the printed factor, iterating because \(f\) itself depends on \(V\). A different giving set (15, 20, or 60 drops/mL) has a different tip radius.</p>
+  <h2 id="theory-hb">The Harkins&ndash;Brown correction</h2>
+  <p>The correction factor \(f\) depends on the ratio \(x = r / V^{1/3}\), where \(r\) is the tip radius and \(V\) is the drop volume <a href="#ref-2">[2]</a> <a href="#ref-3">[3]</a>. This page uses the Lee&ndash;Chan&ndash;Pogaku seventh-order polynomial fit to the Harkins and Brown (1919) and Wilkinson (1972) data <a href="#ref-4">[4]</a>:</p>
+  <p>\[f(x) = 1.000 - 0.9121x - 2.109x^2 + 13.38x^3 - 27.29x^4 + 27.53x^5 - 13.58x^6 + 2.593x^7\]</p>
+  <p>The fit is valid for \(0 \le x \le 1.2\) and is reported with 0.47% mean deviation and 1.95% maximum deviation from the experimental data <a href="#ref-4">[4]</a>; the review recommends it for \(0.0 &lt; x &lt; 1.20\) <a href="#ref-5">[5]</a>. The factor falls from \(1\) at \(x = 0\) to a minimum of about \(0.60\) near \(x = 0.85\), then rises slowly. Spot checks: \(f(0.31) = 0.729\) against the Harkins&ndash;Brown tabulated \(0.7208\), and \(f(1.07) = 0.625\) against the Open STEM Lab value \(0.605\)&ndash;\(0.625\). Because \(f\) depends on \(V\), the drop volume is solved implicitly by fixed-point iteration on \(V\).</p>
+  <h2 id="theory-temp">Temperature dependence</h2>
+  <p>Surface tension falls as temperature rises. This page uses a linear model with a single temperature coefficient, applied to every aqueous liquid and stated as an approximation:</p>
+  <p>\[\gamma(T) = \gamma(20^{\circ}\mathrm{C}) + \frac{\mathrm{d}\gamma}{\mathrm{d}T}\,(T - 20^{\circ}\mathrm{C}), \qquad \frac{\mathrm{d}\gamma}{\mathrm{d}T} = -0.15\ \mathrm{mN\,m^{-1}\,K^{-1}}\]</p>
+  <p>Here \(T\) is the temperature in degrees Celsius and \(\gamma(20^{\circ}\mathrm{C})\) is the surface tension at \(20\ ^{\circ}\mathrm{C}\). For water the coefficient is consistent with the IAPWS recommended values: \(75.64\ \mathrm{mN/m}\) at \(0\ ^{\circ}\mathrm{C}\), \(72.74\ \mathrm{mN/m}\) at \(20\ ^{\circ}\mathrm{C}\), and \(69.59\ \mathrm{mN/m}\) at \(40\ ^{\circ}\mathrm{C}\) <a href="#ref-8">[8]</a>; the linear model reproduces those values within \(0.2\ \mathrm{mN/m}\). Density follows Kell&rsquo;s rational fit for water <a href="#ref-6">[6]</a>:</p>
+  <p>\[\rho(t) = \frac{999.83952 + 16.945176t - 7.9870401 \times 10^{-3}t^2 - 46.170461 \times 10^{-6}t^3 + 105.56302 \times 10^{-9}t^4 - 280.54253 \times 10^{-12}t^5}{1 + 16.87985 \times 10^{-3}t}\]</p>
+  <p>Here \(t\) is the temperature in degrees Celsius and \(\rho\) is the density in kilograms per cubic metre. Other liquids are scaled by the same fractional density change as water. The temperature model is valid from \(0\ ^{\circ}\mathrm{C}\) to \(40\ ^{\circ}\mathrm{C}\).</p>
+  <h3 id="theory-properties">Property values at 20 &deg;C</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Liquid</th><th>Surface tension (mN/m)</th><th>Density (kg/m&sup3;)</th></tr></thead>
+    <tbody>
+      <tr><td>Water</td><td>72.8</td><td>998</td></tr>
+      <tr><td>0.9% saline</td><td>73.0</td><td>1005</td></tr>
+      <tr><td>D5W</td><td>73.0</td><td>1010</td></tr>
+      <tr><td>Lactated Ringer&rsquo;s</td><td>73.0</td><td>1003</td></tr>
+      <tr><td>5% albumin / plasma</td><td>54</td><td>1025</td></tr>
+      <tr><td>Whole blood</td><td>55</td><td>1060</td></tr>
+      <tr><td>Lipid emulsion 20%</td><td>39</td><td>995</td></tr>
+    </tbody>
+  </table></div>
+  <p>Property values are approximate. The water surface tension is the IAPWS recommended value <a href="#ref-8">[8]</a>. The blood surface tension is the measured \(55.89 \pm 3.57\ \mathrm{mN/m}\) from 71 healthy subjects by the drop method at \(22\ ^{\circ}\mathrm{C}\) <a href="#ref-7">[7]</a>, rounded to 55. Plasma is taken at the high end of the reported \(50\)&ndash;\(55\ \mathrm{mN/m}\) range. The lipid emulsion value, \(39\ \mathrm{mN/m}\), is expected from its phospholipid surfactants but unverified; its composition (20% soybean oil, 1.2% egg yolk phospholipids, 2.25% glycerin) is from the product label <a href="#ref-11">[11]</a>. Saline, D5W, and lactated Ringer&rsquo;s are near water.</p>
+  <h2 id="theory-poiseuille">Flow through the giving set: Hagen&ndash;Poiseuille</h2>
+  <p>The volumetric flow rate \(Q\), in cubic metres per second, through one straight segment of tubing under a pressure drop \(\Delta P\), in pascals, is</p>
+  <p>\[Q = \frac{\Delta P}{R}, \qquad R = \frac{8 \mu L}{\pi r^4}\]</p>
+  <p>Here \(R\) is the resistance in pascal-seconds per cubic metre, \(\mu\) is the viscosity in pascal-seconds, \(L\) is the segment length in metres, and \(r\) is the inner radius in metres. The fourth power of the radius is the reason a small change in catheter size changes the flow greatly.</p>
+  <p>The catheter, the giving-set tubing, and the roller clamp act as resistances in series, so the total resistance is their sum:</p>
+  <p>\[R_{\mathrm{total}} = R_{\mathrm{catheter}} + R_{\mathrm{tubing}} + R_{\mathrm{clamp}}\]</p>
+  <p>The driving pressure is the hydrostatic pressure of the fluid column minus the venous back-pressure:</p>
+  <p>\[\Delta P = \rho g h - P_{\mathrm{venous}}\]</p>
+  <p>Here \(\rho\) is the fluid density, \(g\) is the gravitational acceleration, \(h\) is the vertical distance from the fluid surface in the bag to the cannula tip in metres, and \(P_{\mathrm{venous}} = 7\ \mathrm{mmHg}\) (about \(933\ \mathrm{Pa}\)). When \(\Delta P\) is zero or negative the flow is zero: the bag must be high enough to overcome venous pressure.</p>
+  <h3 id="theory-catheters">Catheter sizes</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Gauge</th><th>Inner radius (mm)</th><th>Length (mm)</th></tr></thead>
+    <tbody>
+      <tr><td>14G</td><td>0.85</td><td>45</td></tr>
+      <tr><td>16G</td><td>0.70</td><td>45</td></tr>
+      <tr><td>18G</td><td>0.50</td><td>32</td></tr>
+      <tr><td>20G</td><td>0.40</td><td>32</td></tr>
+      <tr><td>22G</td><td>0.30</td><td>25</td></tr>
+      <tr><td>24G</td><td>0.25</td><td>19</td></tr>
+    </tbody>
+  </table></div>
+  <p>These radii and lengths are nominal and uncited; they vary by manufacturer. The giving-set tubing is \(r = 1.5\ \mathrm{mm}\), \(L = 1.8\ \mathrm{m}\). The roller clamp is modelled as a compressed 5 mm tubing segment whose radius is the tubing radius multiplied by one minus the closure \(c\), where \(c\) is in \([0, 1)\):</p>
+  <p>\[r_{\mathrm{clamp}} = r_{\mathrm{tubing}}\,(1 - c)\]</p>
+  <p>A linear clamp scaling (flow proportional to one minus closure) is not physics: the clamp is a variable series resistance, and its resistance grows steeply as it closes because it scales as the inverse fourth power of the remaining radius.</p>
+  <h2 id="theory-reynolds">Reynolds number and the laminar guard</h2>
+  <p>Poiseuille&rsquo;s law holds for laminar flow. The Reynolds number \(Re\), dimensionless, for flow in the catheter is</p>
+  <p>\[Re = \frac{2 \rho Q}{\pi r \mu}\]</p>
+  <p>Here \(Q\) is the volumetric flow rate in cubic metres per second, \(r\) is the catheter inner radius in metres, and \(\rho\) and \(\mu\) are the density and viscosity of the fluid. Above \(Re = 2000\) the flow is turbulent and Poiseuille&rsquo;s law overpredicts the flow, so the computed rate is treated as an upper bound and the turbulent region is shaded on the charts. Wide-open gravity flow is turbulent for 14G to 22G and laminar for 24G at a bag height of 1.0 m; the validation table in the Tests tab shows the comparison against the manufacturer values <a href="#ref-9">[9]</a> <a href="#ref-10">[10]</a>.</p>
+  <h2 id="theory-prescription">Prescription mode</h2>
+  <p>Clinical use runs in reverse: the ordered rate is prescribed and the clamp setting follows. Prescription mode inverts the resistance model, solving \(Q_{\mathrm{ordered}} = \Delta P / R_{\mathrm{total}}(c)\) for the closure \(c\) by bisection. When the ordered rate exceeds the wide-open flow the prescription is infeasible and the panel reports that instead of a closure. When the required closure exceeds 0.99 the panel reports that the clamp is nearly closed.</p>
+  <h2 id="theory-link">The link between the models</h2>
+  <p>The two models connect through the drop rate. Poiseuille&rsquo;s law gives the flow rate \(Q\); Tate&rsquo;s law gives the drops per millilitre \(n\); their product gives the drops per minute:</p>
+  <p>\[\text{drops/min} = \frac{Q\, n}{60}\]</p>
+  <p>with \(Q\) in millilitres per hour and \(n\) in drops per millilitre. The flow rate sets how much liquid arrives; the drop size sets how many drops that liquid forms. Counting drops therefore measures the flow rate only when the drop size is known, and the printed drop factor assumes the drop size of water.</p>
+  <p>The bag level falls as the bag drains, so \(h\) and the driving pressure fall during an infusion (about 15&ndash;20 cm for a litre bag, or about 20% of the driving pressure). That transient is noted here and not simulated.</p>
+</section>
+
+<section class="tabpanel" id="tab-python" aria-label="Python">
+  <h2 id="python-heading">Python</h2>
+  <details class="toc" id="python-toc"><summary>Contents</summary><ul></ul></details>
+  <p>Every number on this page is computed in Python, in the browser, from the reference implementation. The steps below run live on the current sidebar inputs: each step shows the Python call and the value it returns.</p>
+  <h2 id="python-steps">Step-by-step, live</h2>
+  <div class="step"><h3>Step 1 — Calibrate the tip radius</h3>
+    <p><code class="step-code" data-step="calibrate"></code></p>
+    <p>Tip radius \(r\) = <span class="step-value" data-step-value="calibrate">&mdash;</span> mm</p></div>
+  <div class="step"><h3>Step 2 — Drop volume</h3>
+    <p><code class="step-code" data-step="volume"></code></p>
+    <p>Drop volume \(V\) = <span class="step-value" data-step-value="volume">&mdash;</span> mL</p></div>
+  <div class="step"><h3>Step 3 — Drops per millilitre</h3>
+    <p><code class="step-code" data-step="drops-ml"></code></p>
+    <p>Drops per millilitre \(n\) = <span class="step-value" data-step-value="drops-ml">&mdash;</span> drops/mL</p></div>
+  <div class="step"><h3>Step 4 — Drop rate</h3>
+    <p><code class="step-code" data-step="drops-min"></code></p>
+    <p>Drop rate = <span class="step-value" data-step-value="drops-min">&mdash;</span> drops/min</p></div>
+  <div class="step"><h3>Step 5 — Delivered fraction</h3>
+    <p><code class="step-code" data-step="delivered"></code></p>
+    <p>Delivered if counted by the printed factor = <span class="step-value" data-step-value="delivered">&mdash;</span>% of the intended volume</p></div>
+  <div class="step"><h3>Step 6 — Flow rate</h3>
+    <p><code class="step-code" data-step="flow"></code></p>
+    <p>Flow rate \(Q\) = <span class="step-value" data-step-value="flow">&mdash;</span> mL/h</p></div>
+  <div class="step"><h3>Step 7 — Reynolds number</h3>
+    <p><code class="step-code" data-step="reynolds"></code></p>
+    <p>Reynolds number \(Re\) = <span class="step-value" data-step-value="reynolds">&mdash;</span></p></div>
+  <div class="step"><h3>Step 8 — Prescription closure</h3>
+    <p><code class="step-code" data-step="prescription"></code></p>
+    <p>Estimated clamp closure = <span class="step-value" data-step-value="prescription">&mdash;</span></p></div>
+  <h2 id="python-reference">Reference implementation</h2>
+  <p>The full reference implementation is embedded in this page and is the single source of truth for every number. It is also the <code>python/iv_drip.py</code> file in the repository.</p>
+  <details><summary>Show the reference implementation</summary><pre id="py-ref-pre"></pre></details>
+  <h2 id="python-wrapper">Display wrapper</h2>
+  <p>The page calls the reference through a thin wrapper that converts results to display units. The wrapper contains no model arithmetic.</p>
+  <details><summary>Show the display wrapper</summary><pre id="py-wrap-pre"></pre></details>
+</section>
+
+<section class="tabpanel" id="tab-comparison" aria-label="Comparison">
+  <h2 id="comparison-heading">Comparison</h2>
+  <h2 id="comparison-process">Process</h2>
+  <p>The plan and the first simulator were built with Claude: the presentation deck proposes Tate&rsquo;s law for the drop-size simulator, with the tip radius calibrated so water matches the printed drop factor, and the drop-count table on slide 7 of the deck is the reference dataset <a href="#ref-12">[12]</a>. An independent critique of the original flow-calculator plan and this site were built with Muse. The critique checked the physics, the data, and the safety messaging, and its findings are recorded below with the reason for each decision.</p>
+  <p>Both models were built as one web page: the drop-size simulator is the main demo and the flow calculator is the second panel, because the presentation is about drop counting and the two models connect through the drop rate. The hand check in the deck (water needs 33 drops/min, plasma 46 drops/min at 100 mL/h) is reproduced by the model as 33.3 and 47.4 drops/min respectively; the plasma difference follows from the measured surface tension and the full Harkins&ndash;Brown iteration, as the Tests tab shows.</p>
+  <h2 id="comparison-decisions">Critique decisions</h2>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Change</th><th>Decision</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>Tubing as a series resistance, venous back-pressure, and a manufacturer validation table</td><td>Accepted</td><td>The catheter alone overpredicts wide-open flow by up to tenfold; tubing and venous pressure are part of the real circuit, and the table makes the overprediction visible instead of hidden.</td></tr>
+      <tr><td>Laminar guard (Reynolds number above 2000)</td><td>Accepted</td><td>The showcase example was turbulent, so Poiseuille&rsquo;s law was invalid in its own example; the guard flags that and treats the rate as an upper bound.</td></tr>
+      <tr><td>Prescription mode (ordered rate to drops/min and clamp closure)</td><td>Accepted</td><td>Clinical use runs in reverse: the rate is prescribed and the clamp setting follows.</td></tr>
+      <tr><td>Series-resistance clamp, replacing linear clamp scaling</td><td>Accepted</td><td>Linear scaling is not physics; a roller clamp is a variable series resistance.</td></tr>
+      <tr><td>Sanity context (maintenance range, stream warning, time cap, definition of the bag height)</td><td>Accepted</td><td>Numbers without a clinical scale are unreadable; the context states what counts as ordinary.</td></tr>
+      <tr><td>Casson / non-Newtonian blood model</td><td>Rejected</td><td>Blood is shear-thinning, but a Casson model adds parameters the project does not measure; blood is flagged approximate instead.</td></tr>
+      <tr><td>Transient bag-draining simulation as a core feature</td><td>Rejected (footnote only)</td><td>The draining effect is about 20% of the driving pressure and is noted in the Theory tab; a time-stepping simulation is outside the closed-form scope.</td></tr>
+      <tr><td>Static JavaScript implementation (critic&rsquo;s recommendation)</td><td>Not followed</td><td>The project rules require Python as the computation engine, so the page implements the model in Python via Pyodide; the critic&rsquo;s point that the model is closed-form algebra is recorded in the Performance tab.</td></tr>
+    </tbody>
+  </table></div>
+  <h2 id="comparison-models">Model comparison</h2>
+  <p>Claude&rsquo;s deck table and Muse&rsquo;s model agree within 0.1 drops/mL for water, saline, D5W, and lactated Ringer&rsquo;s, and differ by 0.8 drops/mL for plasma and about 2.2 drops/mL for blood and lipid emulsion. The differences come from the property values (the model uses the measured blood surface tension of 55 mN/m, while the deck&rsquo;s value implies about 58 mN/m) and from the full Harkins&ndash;Brown iteration, which the deck&rsquo;s values do not include. The model was not tuned to match the deck; the differences are reported in the Tests tab.</p>
+</section>
+
+<section class="tabpanel" id="tab-performance" aria-label="Performance">
+  <h2 id="performance-heading">Performance</h2>
+  <p>The model is closed-form algebra: a fixed-point iteration on the drop volume and a resistance sum for the flow. No accelerator is used and there is no fast version of this page; Python is the only computation engine. The times below are measured live in this browser session.</p>
+  <div class="metrics">
+    <div class="metric"><div class="metric-value" id="perf-load">&mdash;</div><div class="metric-label">Pyodide load time (ms)</div></div>
+    <div class="metric"><div class="metric-value" id="perf-eval">&mdash;</div><div class="metric-label">One full model evaluation (ms)</div></div>
+    <div class="metric"><div class="metric-value" id="perf-selftest">&mdash;</div><div class="metric-label">Full self-test run (ms)</div></div>
+  </div>
+  <p>A single model evaluation (both panels, both figures, both validation tables) takes a few milliseconds, so the page recomputes on every input change with no perceptible delay. The Python reference test suite (188 tests) runs in about 0.2 s on the development machine. The closed-form evaluation is the reason no fast implementation is needed: the critic&rsquo;s observation that WebAssembly adds no accuracy for closed-form algebra is correct, and the project rules require Python, so Python via Pyodide is the implementation.</p>
+</section>
+
+<section class="tabpanel" id="tab-readers" aria-label="For Python readers">
+  <h2 id="readers-heading">For Python readers</h2>
+  <p>The repository is <a href="https://github.com/clelanaf/iv-drip-ai-project">clelanaf/iv-drip-ai-project</a>. The source is on the <code>main</code> branch; the built page and notebook are on the <code>gh-pages</code> branch.</p>
+  <h2 id="readers-run">Running the reference</h2>
+  <pre>git clone https://github.com/clelanaf/iv-drip-ai-project.git
+cd iv-drip-ai-project
+uv sync --group dev
+uv run pytest tests/ -q
+uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip; print(iv_drip.selftest())"</pre>
+  <h2 id="readers-notebook">The notebook</h2>
+  <p>The editable notebook is <a href="https://molab.marimo.io/github/clelanaf/iv-drip-ai-project/blob/gh-pages/iv-drip/iv-drip.py">iv-drip.py on MoLab</a> (editable, hosted). The pre-run read-only export is <a href="iv-drip-notebook.html">iv-drip-notebook.html</a> (read-only, executed once at build time). The notebook covers both models from the same reference implementation; the published copy is self-contained, with the reference module inlined at build time.</p>
+  <h2 id="readers-reproduce">Reproducing the validation numbers</h2>
+  <pre>uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip as m; print(m.validate_deck_table()); print(m.validate_manufacturer_table())"</pre>
+  <p>The deck validation compares the model against the drop-count table in the presentation <a href="#ref-12">[12]</a>; the manufacturer validation compares the model at a bag height of 1.0 m, saline, wide open, against the MedSource Labs sheet <a href="#ref-9">[9]</a> and FDA 510(k) K131555 <a href="#ref-10">[10]</a>.</p>
+  <h2 id="readers-deck">The presentation</h2>
+  <p>The presentation deck is <a href="../docs/IV_Drip_Drop_Counting_AI_Project.pptx">IV_Drip_Drop_Counting_AI_Project.pptx</a>.</p>
+</section>
+
+<section class="tabpanel" id="tab-sources" aria-label="Sources">
+  <h2 id="sources-heading">Sources</h2>
+  <details class="toc" id="sources-toc"><summary>Contents</summary><ul></ul></details>
+  <ol class="bibliography">
+    <li id="ref-1">Tate, T. (1864). On the magnitude of a drop of liquid formed under different circumstances. <em>London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science</em>, Series 4, 27, 176&ndash;180.</li>
+    <li id="ref-2">Harkins, W. D., &amp; Brown, F. E. (1919). The determination of surface tension (free surface energy), and the weight of falling drops. <em>Journal of the American Chemical Society</em>, 41(4), 499&ndash;524.</li>
+    <li id="ref-3">Wilkinson, M. C., &amp; Kidwell, R. L. (1971). A mathematical description of the Harkins&ndash;Brown correction curve. <em>Journal of Colloid and Interface Science</em>, 35, 114&ndash;119. DOI: 10.1016/0021-9797(71)90158-9.</li>
+    <li id="ref-4">Lee, B.-B., Chan, E.-S., Ravindra, P., &amp; Khan, T. A. (2012). Surface tension of viscous biopolymer solutions measured using the du Nouy ring method and the drop weight methods. <em>Polymer Bulletin</em>, 69(4), 471&ndash;489. DOI: 10.1007/s00289-012-0782-2.</li>
+    <li id="ref-5">Lee, B.-B., Ravindra, P., &amp; Chan, E.-S. (2008). A critical review: Surface and interfacial tension measurement by the drop weight method. <em>Chemical Engineering Communications</em>, 195(8), 889&ndash;924. DOI: 10.1080/00986440801905056.</li>
+    <li id="ref-6">Kell, G. S. (1975). Density, thermal expansivity, and compressibility of liquid water from 0&deg; to 150 &deg;C. <em>Journal of Chemical and Engineering Data</em>, 20(1), 97&ndash;105.</li>
+    <li id="ref-7">Hrn&#269;&iacute;&#345;, E., &amp; Rosina, J. (1997). Surface tension of blood. <em>Physiological Research</em>, 46(4), 319&ndash;321. PMID: 9728499.</li>
+    <li id="ref-8">International Association for the Properties of Water and Steam (2014). Revised Release on Surface Tension of Ordinary Water Substance.</li>
+    <li id="ref-9">MedSource Labs. ClearSafe Comfort BC specification and flow rate sheet, Rev.06. Manufacturer data sheet.</li>
+    <li id="ref-10">U.S. Food and Drug Administration. 510(k) summary K131555 (MedSource Labs ClearSafe Comfort BC).</li>
+    <li id="ref-11">DailyMed (U.S. National Library of Medicine). Intralipid 20% label: 20% soybean oil, 1.2% egg yolk phospholipids, 2.25% glycerin. Fresenius Kabi.</li>
+    <li id="ref-12">IV Drip Drop Counting AI Project (presentation deck, 8 slides). Project document; the drop-count table on slide 7 is the reference dataset for the deck validation.</li>
+  </ol>
+</section>
+
+<section class="tabpanel" id="tab-tests" aria-label="Tests">
+  <h2 id="tests-heading">Tests</h2>
+  <p>Reference test suite (pytest, run at build time): @@PYTEST_SUMMARY@@. Tolerances by numerical class: 64-bit floating point, about 1e-10 relative; the Harkins&ndash;Brown polynomial anchors, about 0.02 absolute; the deck-table comparison, 0.1 drops/mL for the aqueous liquids and 3 drops/mL for blood and lipid (see the Tests tab of the notebook for the reason). The input-range sweep covers temperature 0&ndash;40 &deg;C, drop factors 15/20/60, ordered rates 1&ndash;1000 mL/h, all seven liquids, gauges 14G&ndash;24G, bag heights 0.1&ndash;2.0 m, and clamp closures 0&ndash;0.99, including the regime crossovers (Reynolds number across 2000, driving pressure across zero, prescription feasibility).</p>
+  <h2 id="tests-selftest">Live self-test</h2>
+  <p>The self-test below runs in Python in this browser (add <code>?selftest</code> to the page address for a scriptable check).</p>
+  <pre id="selftest-output">Python is loading&hellip;</pre>
+  <h2 id="tests-deck">Deck validation</h2>
+  <p>Model against the deck&rsquo;s drop-count table <a href="#ref-12">[12]</a> at 20 &deg;C, 20 drops/mL, 100 mL/h.</p>
+  <div class="table-scroll"><table id="deck-table">
+    <thead><tr><th>Liquid</th><th>Model drops/mL</th><th>Deck drops/mL</th><th>Difference</th><th>Model drops/min</th><th>Deck drops/min</th><th>Model delivered (%)</th><th>Deck delivered (%)</th></tr></thead>
+    <tbody><tr><td colspan="8">Python is loading&hellip;</td></tr></tbody>
+  </table></div>
+  <h2 id="tests-manufacturer">Manufacturer validation</h2>
+  <p>Model against the manufacturer gravity-flow values <a href="#ref-9">[9]</a> <a href="#ref-10">[10]</a> at a bag height of 1.0 m, saline, wide open.</p>
+  <div class="table-scroll"><table id="mfr-table">
+    <thead><tr><th>Gauge</th><th>Model (mL/min)</th><th>MedSource (mL/min)</th><th>FDA (mL/min)</th><th>Ratio</th><th>Re</th><th>Regime</th></tr></thead>
+    <tbody><tr><td colspan="7">Python is loading&hellip;</td></tr></tbody>
+  </table></div>
+</section>
+</main>
+</div>
+
+<script type="text/plain" id="py-reference">@@PY_REFERENCE@@</script>
+<script type="text/plain" id="py-wrapper">@@PY_WRAPPER@@</script>
+<script>@@PLOTLY_JS@@</script>
+<script>
+(function () {
+  "use strict";
+  var OKABE = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442"];
+  function $(id) { return document.getElementById(id); }
+  function fmt(x, digits) { return Number(x).toFixed(digits); }
+  function signed(x, digits) {
+    var v = Number(x);
+    return (v >= 0 ? "+" : "") + v.toFixed(digits);
+  }
+
+  var TAB_IDS = ["tab-app", "tab-theory", "tab-python", "tab-comparison", "tab-performance", "tab-readers", "tab-sources", "tab-tests"];
+  var pyodide = null;
+  var pyReady = false;
+  var lastTateFig = null;
+  var lastFlowFig = null;
+
+  function showTab(id) {
+    TAB_IDS.forEach(function (t) { $(t).classList.toggle("active", t === id); });
+    document.querySelectorAll("nav.tabs button").forEach(function (b) {
+      b.setAttribute("aria-selected", b.getAttribute("data-tab") === id ? "true" : "false");
+    });
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", "#" + id);
+    }
+    if (id === "tab-app" && pyReady) { renderFigures(); }
+  }
+  document.querySelectorAll("nav.tabs button").forEach(function (b) {
+    b.addEventListener("click", function () { showTab(b.getAttribute("data-tab")); });
+  });
+
+  function openFromHash() {
+    var hash = window.location.hash.slice(1);
+    if (!hash) { return; }
+    var el = document.getElementById(hash);
+    if (!el) { return; }
+    var panel = el.closest ? el.closest("section.tabpanel") : null;
+    if (panel) {
+      showTab(panel.id);
+      setTimeout(function () { el.scrollIntoView(); }, 0);
+    }
+  }
+
+  function buildTocs() {
+    document.querySelectorAll("details.toc").forEach(function (details) {
+      var panel = details.closest("section.tabpanel");
+      var list = details.querySelector("ul");
+      list.innerHTML = "";
+      panel.querySelectorAll("h2, h3").forEach(function (h) {
+        if (!h.id) { return; }
+        var li = document.createElement("li");
+        if (h.tagName === "H3") { li.style.marginLeft = "16px"; }
+        var a = document.createElement("a");
+        a.href = "#" + h.id;
+        a.textContent = h.textContent;
+        a.addEventListener("click", function () { showTab(panel.id); });
+        li.appendChild(a);
+        list.appendChild(li);
+      });
+    });
+    var mq = window.matchMedia("(min-width: 701px)");
+    function setTocOpen() {
+      document.querySelectorAll("details.toc").forEach(function (d) { d.open = mq.matches; });
+    }
+    if (mq.addEventListener) { mq.addEventListener("change", setTocOpen); }
+    setTocOpen();
+    var links = {};
+    document.querySelectorAll("details.toc a").forEach(function (a) {
+      links[a.getAttribute("href").slice(1)] = a;
+    });
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          document.querySelectorAll("details.toc a.active").forEach(function (a) { a.classList.remove("active"); });
+          var a = links[entry.target.id];
+          if (a) { a.classList.add("active"); }
+        }
+      });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    document.querySelectorAll("section.tabpanel h2[id], section.tabpanel h3[id]").forEach(function (h) { observer.observe(h); });
+  }
+
+  function tateInputs() {
+    return {
+      liquid: $("in-tate-liquid").value,
+      factor: parseInt($("in-tate-factor").value, 10),
+      temp: parseFloat($("in-tate-temp").value),
+      rate: parseFloat($("in-tate-rate").value)
+    };
+  }
+  function flowInputs() {
+    return {
+      gauge: parseInt($("in-flow-gauge").value, 10),
+      fluid: $("in-flow-fluid").value,
+      height: parseFloat($("in-flow-height").value),
+      closure: parseFloat($("in-flow-closure").value),
+      bag: parseFloat($("in-flow-bag").value),
+      ordered: parseFloat($("in-flow-ordered").value)
+    };
+  }
+
+  function callPy(name, args) {
+    var fn = pyodide.globals.get(name);
+    var result = fn.apply(null, args);
+    var value;
+    if (result && typeof result.toJs === "function") {
+      value = result.toJs({ dict_converter: Object.fromEntries });
+      result.destroy();
+    } else {
+      value = result;
+    }
+    fn.destroy();
+    return value;
+  }
+
+  function fillTableBody(tableId, rows) {
+    var tbody = document.querySelector("#" + tableId + " tbody");
+    tbody.innerHTML = "";
+    rows.forEach(function (cells) {
+      var tr = document.createElement("tr");
+      cells.forEach(function (text) {
+        var td = document.createElement("td");
+        td.textContent = text;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderFigures() {
+    if (!lastTateFig || !lastFlowFig || typeof Plotly === "undefined") { return; }
+    var tateTraces = lastTateFig.series.map(function (s, i) {
+      return {
+        x: s.x, y: s.y, mode: "lines+markers", name: s.name,
+        line: { color: OKABE[i % OKABE.length] },
+        marker: { color: OKABE[i % OKABE.length], symbol: i }
+      };
+    });
+    Plotly.react("fig-tate", tateTraces, {
+      xaxis: { title: "Temperature (°C)" },
+      yaxis: { title: "Drops per mL" },
+      legend: { orientation: "h", y: -0.25 },
+      margin: { t: 10, r: 10, b: 60, l: 60 }
+    }, { responsive: true });
+    var gauges = lastFlowFig.gauges.map(function (g) { return g + "G"; });
+    Plotly.react("fig-flow", [
+      { x: gauges, y: lastFlowFig.computed, type: "bar", name: "Model, wide open", marker: { color: OKABE[0] } },
+      { x: gauges, y: lastFlowFig.manufacturer, mode: "markers", name: "MedSource Labs", marker: { color: OKABE[5], size: 12, symbol: "x" } },
+      { x: gauges, y: lastFlowFig.fda, mode: "markers", name: "FDA 510(k) K131555", marker: { color: OKABE[1], size: 10, symbol: "circle-open" } }
+    ], {
+      xaxis: { title: "Catheter gauge" },
+      yaxis: { title: "Flow (mL/min)", type: "log" },
+      legend: { orientation: "h", y: -0.25 },
+      margin: { t: 10, r: 10, b: 60, l: 60 }
+    }, { responsive: true });
+  }
+
+  function setStep(name, code, value) {
+    document.querySelectorAll('[data-step="' + name + '"]').forEach(function (el) { el.textContent = code; });
+    document.querySelectorAll('[data-step-value="' + name + '"]').forEach(function (el) { el.textContent = value; });
+  }
+
+  function renderSteps(t, f) {
+    var r = callPy("calibrate_tip_radius_m", [t.factor]);
+    setStep("calibrate", "r = calibrate_tip_radius_m(" + t.factor + ")", fmt(r * 1000, 3));
+    var vol = callPy("drop_volume_m3", [t.liquid, t.temp, r]);
+    setStep("volume", 'V = drop_volume_m3("' + t.liquid + '", ' + t.temp + ', r)', fmt(vol * 1e6, 4));
+    var n = callPy("drops_per_ml", [t.liquid, t.temp, r]);
+    setStep("drops-ml", 'n = drops_per_ml("' + t.liquid + '", ' + t.temp + ', r)', fmt(n, 1));
+    var dpm = callPy("drops_per_min", [t.liquid, t.temp, r, t.rate]);
+    setStep("drops-min", 'drops_per_min("' + t.liquid + '", ' + t.temp + ', r, ' + t.rate + ')', fmt(dpm, 1));
+    var del = callPy("delivered_fraction", [t.liquid, t.temp, r, t.factor]);
+    setStep("delivered", 'delivered_fraction("' + t.liquid + '", ' + t.temp + ', r, ' + t.factor + ')', fmt(del * 100, 0));
+    var q = callPy("flow_rate_ml_per_h", [f.gauge, f.fluid, f.height, f.closure]);
+    setStep("flow", 'Q = flow_rate_ml_per_h(' + f.gauge + ', "' + f.fluid + '", ' + f.height + ', ' + f.closure + ')', fmt(q, 1));
+    var qm3 = callPy("flow_rate_m3_per_s", [f.gauge, f.fluid, f.height, f.closure]);
+    var re = callPy("reynolds_number", [f.gauge, f.fluid, qm3]);
+    setStep("reynolds", 'Re = reynolds_number(' + f.gauge + ', "' + f.fluid + '", flow_rate_m3_per_s(' + f.gauge + ', "' + f.fluid + '", ' + f.height + ', ' + f.closure + '))', fmt(re, 0));
+    var rx = callPy("prescription_closure", [f.gauge, f.fluid, f.height, f.ordered]);
+    var rxText = rx[1] === "ok" ? fmt(rx[0], 2) : rx[1];
+    setStep("prescription", 'c, status = prescription_closure(' + f.gauge + ', "' + f.fluid + '", ' + f.height + ', ' + f.ordered + ')', rxText);
+  }
+
+  function computeAll() {
+    if (!pyReady) { return; }
+    var t0 = performance.now();
+    var t = tateInputs();
+    var f = flowInputs();
+    var tate = callPy("app_tate", [t.liquid, t.temp, t.factor, t.rate]);
+    $("m-tate-tip").textContent = fmt(tate.tip_radius_mm, 3);
+    $("m-tate-volume").textContent = fmt(tate.drop_volume_ml, 4);
+    $("m-tate-drops-ml").textContent = fmt(tate.drops_per_ml, 1);
+    $("m-tate-drops-min").textContent = fmt(tate.drops_per_min, 1);
+    $("m-tate-drops-15s").textContent = fmt(tate.drops_in_15_s, 1);
+    $("m-tate-delivered").textContent = fmt(tate.delivered_percent, 0);
+    var tateRows = callPy("app_tate_table", [t.temp, t.factor, t.rate]);
+    fillTableBody("tate-table", tateRows.map(function (row) {
+      return [row.name, fmt(row.drops_per_ml, 1), fmt(row.drops_per_min, 1), fmt(row.drops_in_15_s, 1), fmt(row.delivered_percent, 0)];
+    }));
+    lastTateFig = callPy("app_tate_figure", [t.factor]);
+    var flow = callPy("app_flow", [f.gauge, f.fluid, f.height, f.closure, f.bag, f.ordered, t.factor, t.temp]);
+    $("m-flow-rate").textContent = fmt(flow.flow_ml_per_h, 1);
+    $("m-flow-drops-min").textContent = fmt(flow.drops_per_min, 1);
+    $("m-flow-re").textContent = fmt(flow.reynolds, 0);
+    $("m-flow-regime").textContent = flow.turbulent ? "turbulent — upper bound" : "laminar";
+    $("m-flow-empty").textContent = (flow.time_to_empty_h === Infinity) ? "no flow" : fmt(flow.time_to_empty_h, 1);
+    $("m-flow-rx").textContent = flow.rx_status === "ok" ? fmt(flow.rx_closure, 2) : flow.rx_status;
+    lastFlowFig = callPy("app_flow_figure", []);
+    renderFigures();
+    var deck = callPy("validate_deck_table", []);
+    fillTableBody("deck-table", deck.map(function (row) {
+      return [row.name, fmt(row.computed_drops_per_ml, 2), fmt(row.deck_drops_per_ml, 1), signed(row.diff_drops_per_ml, 2), fmt(row.computed_drops_per_min, 1), fmt(row.deck_drops_per_min, 1), fmt(row.computed_delivered_percent, 0), fmt(row.deck_delivered_percent, 0)];
+    }));
+    var mfr = callPy("validate_manufacturer_table", []);
+    fillTableBody("mfr-table", mfr.map(function (row) {
+      return [row.gauge + "G", fmt(row.computed_ml_per_min, 1), fmt(row.manufacturer_ml_per_min, 0), fmt(row.fda_ml_per_min, 0), fmt(row.ratio_to_manufacturer, 2), fmt(row.reynolds, 0), row.turbulent ? "turbulent" : "laminar"];
+    }));
+    renderSteps(t, f);
+    $("perf-eval").textContent = fmt(performance.now() - t0, 1);
+  }
+
+  function runSelftest() {
+    var t0 = performance.now();
+    var results = callPy("selftest", []);
+    $("perf-selftest").textContent = fmt(performance.now() - t0, 1);
+    var passed = 0;
+    var lines = results.map(function (row) {
+      var ok = row[1];
+      if (ok) { passed += 1; }
+      var detail = row[2];
+      var detailText = (typeof detail === "number") ? detail.toPrecision(6) : String(detail);
+      return (ok ? "PASS " : "FAIL ") + row[0] + " :: " + detailText;
+    });
+    lines.push(passed + " of " + results.length + " checks passed.");
+    $("selftest-output").textContent = lines.join("\n");
+    document.body.setAttribute("data-selftest", passed === results.length ? "pass" : "fail");
+  }
+
+  function wireInputs() {
+    var sliders = [
+      ["in-tate-temp", "in-tate-temp-value", function (v) { return v + " °C"; }],
+      ["in-tate-rate", "in-tate-rate-value", function (v) { return v + " mL/h"; }],
+      ["in-flow-height", "in-flow-height-value", function (v) { return Number(v).toFixed(2) + " m"; }],
+      ["in-flow-closure", "in-flow-closure-value", function (v) { return Number(v).toFixed(2) + (Number(v) === 0 ? " (wide open)" : ""); }],
+      ["in-flow-bag", "in-flow-bag-value", function (v) { return v + " mL"; }],
+      ["in-flow-ordered", "in-flow-ordered-value", function (v) { return v + " mL/h"; }]
+    ];
+    sliders.forEach(function (spec) {
+      var input = $(spec[0]);
+      var out = $(spec[1]);
+      var show = function () { out.textContent = spec[2](input.value); };
+      input.addEventListener("input", function () { show(); computeAll(); });
+      show();
+    });
+    ["in-tate-liquid", "in-tate-factor", "in-flow-gauge", "in-flow-fluid"].forEach(function (id) {
+      $(id).addEventListener("change", computeAll);
+    });
+  }
+
+  async function initPython() {
+    var status = $("py-status");
+    $("py-ref-pre").textContent = $("py-reference").textContent;
+    $("py-wrap-pre").textContent = $("py-wrapper").textContent;
+    if (typeof loadPyodide === "undefined") {
+      status.textContent = "Python failed to load: the Pyodide loader did not arrive (check the network connection).";
+      status.classList.add("error");
+      return;
+    }
+    var t0 = performance.now();
+    try {
+      pyodide = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" });
+      pyodide.runPython($("py-reference").textContent);
+      pyodide.runPython($("py-wrapper").textContent);
+    } catch (err) {
+      status.textContent = "Python failed to load: " + err.message;
+      status.classList.add("error");
+      return;
+    }
+    $("perf-load").textContent = fmt(performance.now() - t0, 0);
+    pyReady = true;
+    status.textContent = "Python is ready.";
+    status.classList.add("ready");
+    document.querySelectorAll("aside.sidebar select, aside.sidebar input").forEach(function (el) { el.disabled = false; });
+    runSelftest();
+    computeAll();
+  }
+
+  buildTocs();
+  openFromHash();
+  wireInputs();
+  initPython();
+})();
+</script>
+</body>
+</html>

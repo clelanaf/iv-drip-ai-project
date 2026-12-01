@@ -1,0 +1,213 @@
+# IV Drip AI Project — Progress Record
+
+Status: **BUILD COMPLETE, NOT YET PUSHED** 2026-11-30 ~23:50 UTC. The build
+passes end to end (see "Build complete" below); nothing has been pushed to
+`main` or `gh-pages` yet. Remaining: commit locally, push source to `main`,
+create `gh-pages`, push built files to `gh-pages`, verify publication by
+`cmp` of served bytes. Known blocker: the deck `.pptx` is binary and neither
+`push_files` nor `create_or_update_file` accepts binary content (both are
+UTF-8 only), so the deck file cannot be pushed with the GitHub connector;
+the page links it at `docs/IV_Drip_Drop_Counting_AI_Project.pptx` and that
+link will 404 until the file is uploaded another way (e.g. github.com web
+upload to the `gh-pages` branch).
+
+## Build complete (2026-11-30)
+
+- `build.py` runs clean: pytest 188 passed; wrapper outputs match direct
+  reference calls; KaTeX rendered (13 display equations), placeholders
+  filled, embedded Python parsed, 12 citations resolve; notebook variant
+  generated (module inlined, AST-verified, 34 public names returned);
+  marimo battery on the variant passes (check --strict, export script,
+  pre-run HTML export); deck copied to `dist/docs/`; `dist/` contains
+  `index.html`, `.nojekyll`, `iv-drip/iv-drip-standalone.html` (4,737,648
+  bytes), `iv-drip/iv-drip.py`, `iv-drip/iv-drip-notebook.html`.
+- Two build failures fixed during the session: (1) KaTeX 0.16.11 rejects
+  `\,` immediately before a superscript group (`20\,^{\circ}` fails with
+  "Got group of unknown type: 'internal'"; `20^{\circ}` and
+  `20\ ^{\circ}` render fine) — the three `\,^{\circ}` occurrences in
+  `web/template.html` were changed to `^{\circ}`. (2) The notebook-variant
+  AST check failed because inlining indents the module, which changes the
+  values of multi-line string literals (docstrings); fixed with a
+  tokenize-based indent that leaves multi-line string continuation lines
+  unindented, so the comparison is now exact with no normalisation.
+- `uv.lock` generated (144,985 bytes, 32 packages).
+- `selftest()` has 24 checks (not 22 as recorded earlier — the six
+  manufacturer-ratio checks were added with the validation functions);
+  all 24 pass, as do all 188 pytest tests.
+- Playwright headless verification (`build-tools/playwright-check.mjs`,
+  23 checks, all pass): Python ready; live self-test 24 of 24; no console
+  errors (desktop and mobile); metric cards live (water, 20 gtt/mL,
+  100 mL/h: tip radius 1.586 mm, drop volume 0.0500 mL, 20.0 drops/mL,
+  33.3 drops/min, 8.3 drops in 15 s, 100% delivered); flow panel live
+  (20G, h = 0.8 m, wide open: 6082.4 mL/h, Re 2689); comparison, deck, and
+  manufacturer tables 7/7/6 rows; both Plotly figures rendered; all 8 tabs
+  render; `?selftest` sets `data-selftest="pass"`; mobile 390 px has no
+  horizontal scroll (scrollWidth 390). Screenshots inspected at desktop
+  and mobile widths (App, Theory, Python tabs): no overlaps, margins and
+  spacing clean.
+- Headless-browser environment notes: the Meta Chromium at
+  `/opt/meta-chromium/chrome` refuses to start under Playwright ("Hatch
+  WebGL domain policy is required for browser startup"), so the check uses
+  Playwright's own Chromium headless shell (`npx playwright install
+  chromium`). Headless Chromium cannot tunnel through this VM's egress
+  proxy (`ERR_TUNNEL_CONNECTION_FAILED` for cdn.jsdelivr.net, even with
+  the proxy configured), so the check serves the CDN assets from a local
+  mirror (`LOCAL_CDN=/tmp/cdn-mirror`, Pyodide 0.26.4 full + KaTeX 0.16.11
+  CSS and fonts, downloaded with curl) via route interception; only the
+  asset origin is stubbed. The CDN URLs themselves were verified with
+  curl (pyodide.js 200, KaTeX CSS 200). The page's own error path was
+  observed working: with no network it reports "Python failed to load:
+  the Pyodide loader did not arrive (check the network connection)."
+- **Deviations decided (to report, not in the artefact):** Pyodide on the
+  main thread with async `loadPyodide()` instead of the example's worker
+  pattern — the closed-form model evaluates in milliseconds, no
+  background compute is needed, async load keeps the UI responsive; the
+  AGENTS.md section 8 worker rules therefore do not apply. KaTeX
+  pre-rendered at build time via node + katex (same as the example), so
+  only the CSS loads from CDN at runtime.
+
+## Resumed build (2026-11-30, in progress)
+
+- Environment: `uv` 0.13.10 installed (`$HOME/.local/bin/uv`); `uv venv`
+  created; marimo 0.26.0 and pytest installed in `.venv` (verified by
+  import). `uv.lock` not yet generated.
+- Assets: Plotly 2.35.2 downloaded to `web/assets/plotly.min.js`
+  (4,558,696 bytes, header confirms v2.35.2, MIT licence). KaTeX 0.16.11
+  installed via npm in `build-tools/`; build-time rendering verified
+  (`k.renderToString` with `throwOnError: true`).
+- Example-page pattern verified from
+  `https://chetools.github.io/claude/packed-bed-runaway/` (5,745,872 bytes,
+  saved at `/tmp/example-page.html`): KaTeX CSS from CDN, Pyodide loader
+  from CDN loaded inside a Web Worker, Plotly inlined, no KaTeX JS at
+  runtime (math pre-rendered at build time).
+- **Python reference written:** `python/iv_drip.py` (~20 KB, 566 lines) —
+  Harkins-Brown factor, Kell water density, temperature model, liquid
+  properties, tip calibration, Tate drop volume / drops-per-mL /
+  drops-per-min / drops-in-15-s / delivered fraction / comparison table,
+  Poiseuille resistances / clamp / flow / Re / time-to-empty / prescription
+  closure / drops-per-min-from-flow, deck and manufacturer validation data
+  and functions, `selftest()` with 22 checks. **All 22 self-test checks
+  pass; 188 pytest tests pass** (`tests/test_iv_drip.py`, includes
+  whole-range sweep: Tate T in {0, 20, 40} C x factor {15, 20, 60} x rate
+  {1, 100, 1000} mL/h x 7 liquids; Poiseuille gauge 14-24 x height
+  {0.1, 0.3, 0.8, 1.0, 2.0} m x closure {0, 0.5, 0.9, 0.99}).
+- **Kell density formula corrected a second time (2026-11-30):** the
+  polynomial substituted for Kell during testing was numerically close
+  at 0/20/40 C but was not Kell's formula and did not reproduce the
+  density maximum at 4 C. The true Kell (1975) formula is a rational
+  function (fifth-order polynomial divided by 1 + 16.87985e-3 t),
+  Journal of Chemical and Engineering Data 20 (1975) 97-105, verified
+  against the NIST ITS-90 paper (PMC4909168) and independent
+  calculators. The module now implements the rational form: 999.840 /
+  999.972 / 998.204 / 992.216 kg/m^3 at 0 / 4 / 20 / 40 C, with the
+  density maximum at 4 C reproduced. All 188 pytest tests and all 22
+  self-test checks still pass. Tate (1864) also verified: T. Tate, "On
+  the magnitude of a drop of liquid formed under different
+  circumstances", Philosophical Magazine Series 4, 27, 176-180.
+- **Harkins-Brown shape corrected during testing:** the LCP polynomial
+  falls from 1 at x = 0 to a minimum of about 0.597 near x = 0.85, then
+  rises slowly (0.646 at x = 1.2). The first test assumed a monotonic
+  fall; the test was wrong, not the code — the polynomial matches the
+  Harkins-Brown tabulated 0.7208 at x = 0.31 (gives 0.729) and the Open
+  STEM Lab 0.605-0.625 over x in [0.80, 1.07] (gives 0.598-0.625), and
+  the review's own 1.95% maximum-deviation claim. The earlier note that
+  psi reaches 0.5352 at x = 1.225 was a misreading of the review's table
+  and is not used. Operating x in this project is 0.17-0.55, well inside
+  the well-behaved region.
+- **Deck validation (computed, 20 C, 20 gtt/mL, 100 mL/h):** water 20.00
+  (deck 20.0, diff 0.00), saline 20.09 (20.1, -0.01), D5W 20.20 (20.2,
+  +0.00), lactated Ringer's 20.05 (20.0, +0.05), plasma 28.44 (27.6,
+  +0.84), whole blood 28.91 (26.7, +2.21), lipid 39.14 (36.9, +2.24)
+  drops/mL. Delivered fractions: water 100%, saline 99.5%, D5W 99.0%,
+  LR 99.8%, plasma 70.3% (deck 73%), blood 69.2% (deck 75%), lipid
+  51.1% (deck 54%). The blood and lipid differences come from the
+  literature gamma (55 and 39 mN/m) versus the deck-implied values
+  (about 58 and about 37 mN/m under the full HB iteration) and from the
+  HB iteration itself. Not tuned; reported as computed.
+- **Manufacturer validation (computed, h = 1.0 m, saline, wide open):**
+  14G 472.2 (MedSource 297, FDA 300, ratio 1.59, Re 5895 turbulent),
+  16G 384.4 (220, 220, 1.75, Re 5826), 18G 240.7 (94, 105, 2.56,
+  Re 5108), 20G 130.1 (61, 65, 2.13, Re 3452), 22G 60.7 (36, 35, 1.69,
+  Re 2148), 24G 40.0 (20, 20, 2.00, Re 1700 laminar). Ratios 1.59-2.56,
+  as expected: Poiseuille is an upper bound at wide-open flow.
+
+## Marimo notebook (done 2026-11-30)
+
+- Source notebook `notebook/iv-drip.py` (both models, PEP 723 header
+  marimo + plotly, in-notebook installer cell, cell discipline). The
+  `marimo check --fix` formatter was run; its canonical output was kept
+  except the installer dependency edge, which is restored with a guard
+  clause so the setup cell runs only after the installer cell.
+- Verification battery on the source notebook: `marimo check --strict`
+  exit 0 (no issues); `marimo export script` parses; `marimo export
+  html` runs headlessly with no cell failures and the outputs present
+  (tip radius 1.586 mm, 14G model flow 472.2 mL/min, blood 28.91
+  drops/mL, drop volume 0.0500 mL). Two real bugs found and fixed by the
+  battery: the notebook imported `compare_all_liquids` (the function is
+  `comparison_table`) and read a `drops_in_15_s` key that
+  `comparison_table` does not return (drops in 15 s is drops/min / 4).
+  The headless export run is the headless logic run (real widgets at
+  default values); no WASM export of the notebook is done, so the
+  browser-incompatible-import check is not triggered (imports are
+  marimo, plotly, math, sys, subprocess, pathlib only).
+- `build.py` generates the self-contained variant (module inlined,
+  AST-verified) and the pre-run read-only HTML export; the battery is
+  re-run on the variant file itself (see "Build complete").
+
+## Completed before the pause
+
+- Cloned `clelanaf/iv-drip-ai-project` to `~/workspace/iv-drip-ai-project/` (main at
+  `1761af6`, README.md only). GitHub read access verified via `get_file_contents`.
+  `git ls-remote` shows only the `main` branch; no `gh-pages` branch exists yet.
+- `pyproject.toml` and `.gitignore` written (venv, `__pycache__`, `dist/`,
+  `build-tools/node_modules/`, `.pytest_cache/`).
+- Example-page pattern checked at `https://chetools.github.io/claude/packed-bed-runaway/`:
+  KaTeX CSS from CDN (`katex@0.16.11`), Pyodide loader from CDN
+  (`pyodide/v0.26.4/full/pyodide.js`, `loadPyodide()`), Plotly inlined in the
+  single HTML file (page is 5.7 MB). Environment: Python 3.12.3, Node v24.22.1,
+  `npx playwright` 1.65.1, Chromium at `/opt/meta-chromium/chrome`.
+
+## Model decisions from the original brief (carried over, pending the revised brief)
+
+- Closed-form Hagen–Poiseuille per segment, `R = 8 mu L / (pi r^4)`,
+  `Q = dP / (R_catheter + R_tubing + R_clamp)`; `dP = rho g h - P_venous`,
+  `P_venous = 7 mmHg` (about 933 Pa); `h` is the vertical distance from the
+  fluid surface in the bag to the cannula tip.
+- Catheter inner radii / lengths: 14G 0.85 mm / 45 mm; 16G 0.70 mm / 45 mm;
+  18G 0.50 mm / 32 mm; 20G 0.40 mm / 32 mm; 22G 0.30 mm / 25 mm;
+  24G 0.25 mm / 19 mm (nominal, uncited; `Q` scales as `r^4`).
+- Giving-set tubing: `r = 1.5 mm`, `L = 1.8 m`. Roller clamp as a series
+  resistance: compressed tubing segment, length 5 mm, radius
+  `r_clamp = r_tubing * (1 - closure)`, closure in [0, 1).
+- Fluids: 0.9% saline `rho = 1000 kg/m^3`, `mu = 1.0 mPa s`; blood
+  `rho = 1060 kg/m^3`, `mu = 3.5 mPa s`, flagged approximate (shear-thinning,
+  no Casson model).
+- Drop factors: macro 15 and 20 gtt/mL, micro 60 gtt/mL. Tate's law
+  `m g = 2 pi r gamma` in Theory. `Re = 2 rho Q / (pi r mu)`; laminar guard at
+  `Re > 2000`. Prescription mode by inverting the resistance model.
+- Validation: MedSource Labs ClearSafe Comfort BC flow rate sheet Rev.06
+  (14G 297, 16G 220, 18G 94, 20G 61, 22G 36, 24G 20 mL/min) and FDA 510(k)
+  K131555 (14G 300, 16G 220, 18G 105, 20G 65, 22G 35, 24G 20 mL/min), compared
+  at `h = 1.0 m`, saline, wide open, with tubing and venous back-pressure.
+- Page: one standalone HTML page, `dist/iv-drip-standalone.html`, fixed sidebar,
+  metric cards, tabs App / Theory / Python / Comparison / Performance /
+  "For Python readers" / Sources / Tests; Python-only calculations via Pyodide;
+  no video or transcript sections (none exist yet); attribution lists the four
+  group members with no contribution details.
+- Publishing: source on `main`, built deliverables on `gh-pages` only
+  (`.nojekyll`, root `index.html`, `iv-drip/iv-drip-standalone.html`,
+  `iv-drip/iv-drip.py`); final URL
+  `https://clelanaf.github.io/iv-drip-ai-project/iv-drip/`; verify by `cmp` of
+  served bytes against build output.
+
+## Tate's law property data — research 2026-11-30 (preparation for revised brief)
+
+Verified sources for the drop-size simulator. The deck's drops/mL table is the reference dataset; the values below check it against literature.
+
+- Water at 20 °C: gamma = 72.8 mN/m, rho = 998 kg/m^3.
+- Whole blood surface tension at 20–22 °C: 55.89 ± 3.57 mN/m (Hrncir and Rosina, drop method, n = 71, 22 °C, PMID 9728499); pendant-drop study: male 53.45 ± 0.55, female 55.35 ± 1.74 mN/m; AIMS 2019: 52.8 ± 2.3 mN/m. Use gamma_blood ≈ 53–56 mN/m, rho ≈ 1060 kg/m^3. The deck's 26.7 drops/mL implies gamma ≈ 58 mN/m at constant correction factor, a few mN/m above the measured range.
+- Plasma: no direct value retrieved; literature range about 50–55 mN/m; rho ≈ 1025 kg/m^3. The deck's 27.6 drops/mL implies gamma ≈ 54 mN/m at constant correction factor, at the high end of the range. Treat as approximate.
+- Lipid emulsion 20% (Intralipid: 20% soybean oil, 1.2% egg yolk phospholipids, 2.25% glycerin, DailyMed label): no direct surface-tension value retrieved; expected about 30–40 mN/m (phospholipid surfactants); rho ≈ 990–1000 kg/m^3. The deck's 36.9 drops/mL implies gamma ≈ 39 mN/m. Plausible, unverified.
+- Saline, D5W, lactated Ringer's: near-water gamma (about 72–73 mN/m) and rho (about 1000–1010 kg/m^3); the deck's 20.1 / 20.2 / 20.0 drops/mL are consistent with that.
+- Harkins–Brown factor f (Phi): a function of r / V^(1/3), typically 0.6–1.0; gamma = m g / (2 pi r Phi). Wilkinson and Kidwell, J Colloid Interface Sci 1971;35:114–9, doi:10.1016/0021-9797(71)90158-9, give the correction curve.
+- Deck table check: the drops/mL values are internally consistent with the drops/min and delivered-% columns at 100 mL/h, and consistent with literature gamma within a few mN/m for blood. The exact drops/mL numbers are the deck's (Claude's) values, labelled approximate in the deck; the page must keep that label unless the values are recomputed from cited gamma values.
