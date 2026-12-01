@@ -71,6 +71,11 @@
   details.toc summary { cursor: pointer; font-weight: 600; }
   details.toc ul { margin: 8px 0 4px 0; padding-left: 20px; }
   details.toc a.active { font-weight: 700; color: #0072b2; }
+  details.site-contents { border: 1px solid #999999; border-radius: 6px; padding: 8px 12px; margin: 16px 0; background: #ffffff; }
+  details.site-contents summary { cursor: pointer; font-weight: 600; }
+  details.site-contents ul { margin: 8px 0 4px 0; padding-left: 20px; }
+  details.site-contents li { margin: 2px 0; }
+  details.site-contents a.active { font-weight: 700; color: #0072b2; }
   @media (min-width: 701px) {
     details.toc { position: sticky; top: 64px; }
   }
@@ -95,9 +100,9 @@
 </head>
 <body>
 <header class="page-head">
-  <h1>Counting drops from an IV drip</h1>
+  <h1>Counting Drops from an IV Drip</h1>
   <p>Why the same drop count delivers different volumes for different liquids: a Tate&rsquo;s law drop-size simulator and a Hagen&ndash;Poiseuille flow calculator.</p>
-  <p class="attribution">Group of four: Alyssa Cleland, Layla Kerns, Krya Cummings, and a fourth member (name not supplied). Plan and first simulator built with Claude; independent critique and this site built with Muse. Teaching demonstration, not a dosing tool.</p>
+  <p class="attribution">Undergraduate fluid mechanics course project, 2026. Group of four: Alyssa Cleland, Layla Kerns, Krya Cummings, and a fourth member. Plan and first simulator built with Claude; independent critique and this site built with Muse. Teaching demonstration, not a dosing tool.</p>
 </header>
 <div class="layout">
 <aside class="sidebar" aria-label="Inputs">
@@ -153,6 +158,7 @@
   <label for="in-flow-ordered">Ordered rate, prescription mode (mL/h)</label>
   <input type="range" id="in-flow-ordered" min="10" max="500" step="5" value="100" disabled>
   <span class="slider-value" id="in-flow-ordered-value">100 mL/h</span>
+  <details class="site-contents" id="site-contents"><summary>Contents</summary><ul></ul></details>
 </aside>
 <main>
 <nav class="tabs" aria-label="Sections">
@@ -292,28 +298,28 @@
   <details class="toc" id="python-toc"><summary>Contents</summary><ul></ul></details>
   <p>Every number on this page is computed in Python, in the browser, from the reference implementation. The steps below run live on the current sidebar inputs: each step shows the Python call and the value it returns.</p>
   <h2 id="python-steps">Step-by-step, live</h2>
-  <div class="step"><h3>Step 1 — Calibrate the tip radius</h3>
+  <div class="step"><h3 id="python-step-1">Step 1 — Calibrate the tip radius</h3>
     <p><code class="step-code" data-step="calibrate"></code></p>
     <p>Tip radius <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">r</span></span></span></span> = <span class="step-value" data-step-value="calibrate">&mdash;</span> mm</p></div>
-  <div class="step"><h3>Step 2 — Drop volume</h3>
+  <div class="step"><h3 id="python-step-2">Step 2 — Drop volume</h3>
     <p><code class="step-code" data-step="volume"></code></p>
     <p>Drop volume <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.22222em;">V</span></span></span></span> = <span class="step-value" data-step-value="volume">&mdash;</span> mL</p></div>
-  <div class="step"><h3>Step 3 — Drops per millilitre</h3>
+  <div class="step"><h3 id="python-step-3">Step 3 — Drops per millilitre</h3>
     <p><code class="step-code" data-step="drops-ml"></code></p>
     <p>Drops per millilitre <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> = <span class="step-value" data-step-value="drops-ml">&mdash;</span> drops/mL</p></div>
-  <div class="step"><h3>Step 4 — Drop rate</h3>
+  <div class="step"><h3 id="python-step-4">Step 4 — Drop rate</h3>
     <p><code class="step-code" data-step="drops-min"></code></p>
     <p>Drop rate = <span class="step-value" data-step-value="drops-min">&mdash;</span> drops/min</p></div>
-  <div class="step"><h3>Step 5 — Delivered fraction</h3>
+  <div class="step"><h3 id="python-step-5">Step 5 — Delivered fraction</h3>
     <p><code class="step-code" data-step="delivered"></code></p>
     <p>Delivered if counted by the printed factor = <span class="step-value" data-step-value="delivered">&mdash;</span>% of the intended volume</p></div>
-  <div class="step"><h3>Step 6 — Flow rate</h3>
+  <div class="step"><h3 id="python-step-6">Step 6 — Flow rate</h3>
     <p><code class="step-code" data-step="flow"></code></p>
     <p>Flow rate <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi></mrow><annotation encoding="application/x-tex">Q</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">Q</span></span></span></span> = <span class="step-value" data-step-value="flow">&mdash;</span> mL/h</p></div>
-  <div class="step"><h3>Step 7 — Reynolds number</h3>
+  <div class="step"><h3 id="python-step-7">Step 7 — Reynolds number</h3>
     <p><code class="step-code" data-step="reynolds"></code></p>
     <p>Reynolds number <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>e</mi></mrow><annotation encoding="application/x-tex">Re</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.00773em;">R</span><span class="mord mathnormal">e</span></span></span></span> = <span class="step-value" data-step-value="reynolds">&mdash;</span></p></div>
-  <div class="step"><h3>Step 8 — Prescription closure</h3>
+  <div class="step"><h3 id="python-step-8">Step 8 — Prescription closure</h3>
     <p><code class="step-code" data-step="prescription"></code></p>
     <p>Estimated clamp closure = <span class="step-value" data-step-value="prescription">&mdash;</span></p></div>
   <h2 id="python-reference">Reference implementation</h2>
@@ -397,7 +403,7 @@ uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip; prin
 
 <section class="tabpanel" id="tab-tests" aria-label="Tests">
   <h2 id="tests-heading">Tests</h2>
-  <p>Reference test suite (pytest, run at build time): 188 passed in 0.18s. Tolerances by numerical class: 64-bit floating point, about 1e-10 relative; the Harkins&ndash;Brown polynomial anchors, about 0.02 absolute; the deck-table comparison, 0.1 drops/mL for the aqueous liquids and 3 drops/mL for blood and lipid (see the Tests tab of the notebook for the reason). The input-range sweep covers temperature 0&ndash;40 &deg;C, drop factors 15/20/60, ordered rates 1&ndash;1000 mL/h, all seven liquids, gauges 14G&ndash;24G, bag heights 0.1&ndash;2.0 m, and clamp closures 0&ndash;0.99, including the regime crossovers (Reynolds number across 2000, driving pressure across zero, prescription feasibility).</p>
+  <p>Reference test suite (pytest, run at build time): 188 passed in 0.17s. Tolerances by numerical class: 64-bit floating point, about 1e-10 relative; the Harkins&ndash;Brown polynomial anchors, about 0.02 absolute; the deck-table comparison, 0.1 drops/mL for the aqueous liquids and 3 drops/mL for blood and lipid (see the Tests tab of the notebook for the reason). The input-range sweep covers temperature 0&ndash;40 &deg;C, drop factors 15/20/60, ordered rates 1&ndash;1000 mL/h, all seven liquids, gauges 14G&ndash;24G, bag heights 0.1&ndash;2.0 m, and clamp closures 0&ndash;0.99, including the regime crossovers (Reynolds number across 2000, driving pressure across zero, prescription feasibility).</p>
   <h2 id="tests-selftest">Live self-test</h2>
   <p>The self-test below runs in Python in this browser (add <code>?selftest</code> to the page address for a scriptable check).</p>
   <pre id="selftest-output">Python is loading&hellip;</pre>
@@ -1136,11 +1142,52 @@ def app_flow_figure():
     var panel = el.closest ? el.closest("section.tabpanel") : null;
     if (panel) {
       showTab(panel.id);
+      // showTab writes the tab id into the address; restore the section
+      // fragment so the address stays shareable to this section.
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", "#" + hash);
+      }
       setTimeout(function () { el.scrollIntoView(); }, 0);
     }
   }
 
+  function buildSiteContents() {
+    var details = $("site-contents");
+    if (!details) { return; }
+    var list = details.querySelector("ul");
+    list.innerHTML = "";
+    TAB_IDS.forEach(function (tabId) {
+      var button = document.querySelector('nav.tabs button[data-tab="' + tabId + '"]');
+      var panel = $(tabId);
+      if (!panel) { return; }
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = "#" + tabId;
+      a.textContent = button ? button.textContent : tabId;
+      a.addEventListener("click", function () { showTab(tabId); });
+      li.appendChild(a);
+      var sub = document.createElement("ul");
+      panel.querySelectorAll("h2, h3").forEach(function (h) {
+        if (!h.id) { return; }
+        // The panel's own title heading repeats the tab name; the tab
+        // link above already leads to it, so it is not listed again.
+        if (h.tagName === "H2" && button && h.textContent.trim().toLowerCase() === button.textContent.trim().toLowerCase()) { return; }
+        var sli = document.createElement("li");
+        if (h.tagName === "H3") { sli.style.marginLeft = "16px"; }
+        var sa = document.createElement("a");
+        sa.href = "#" + h.id;
+        sa.textContent = h.textContent;
+        sa.addEventListener("click", function () { showTab(tabId); });
+        sli.appendChild(sa);
+        sub.appendChild(sli);
+      });
+      if (sub.children.length > 0) { li.appendChild(sub); }
+      list.appendChild(li);
+    });
+  }
+
   function buildTocs() {
+    buildSiteContents();
     document.querySelectorAll("details.toc").forEach(function (details) {
       var panel = details.closest("section.tabpanel");
       var list = details.querySelector("ul");
@@ -1159,23 +1206,28 @@ def app_flow_figure():
     });
     var mq = window.matchMedia("(min-width: 701px)");
     function setTocOpen() {
-      document.querySelectorAll("details.toc").forEach(function (d) { d.open = mq.matches; });
+      document.querySelectorAll("details.toc, details.site-contents").forEach(function (d) { d.open = mq.matches; });
     }
     if (mq.addEventListener) { mq.addEventListener("change", setTocOpen); }
     setTocOpen();
     var links = {};
-    document.querySelectorAll("details.toc a").forEach(function (a) {
-      links[a.getAttribute("href").slice(1)] = a;
-    });
+    function collectLinks(selector) {
+      document.querySelectorAll(selector).forEach(function (a) {
+        var id = a.getAttribute("href").slice(1);
+        if (!links[id]) { links[id] = []; }
+        links[id].push(a);
+      });
+    }
+    collectLinks("details.toc a");
+    collectLinks("#site-contents a");
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
-          document.querySelectorAll("details.toc a.active").forEach(function (a) { a.classList.remove("active"); });
-          var a = links[entry.target.id];
-          if (a) { a.classList.add("active"); }
+          document.querySelectorAll("details.toc a.active, #site-contents a.active").forEach(function (a) { a.classList.remove("active"); });
+          (links[entry.target.id] || []).forEach(function (a) { a.classList.add("active"); });
         }
       });
-    }, { rootMargin: "-20% 0px -70% 0px" });
+    }, { rootMargin: "0px 0px -70% 0px" });
     document.querySelectorAll("section.tabpanel h2[id], section.tabpanel h3[id]").forEach(function (h) { observer.observe(h); });
   }
 
