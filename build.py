@@ -163,14 +163,16 @@ def build_page(pytest_summary):
 
     # Embedded images as base64 data URIs, so the downloaded page still
     # shows them; the originals live in web/images/ for the record.
+    # WebP at display width: the diagram is shown at most 760 px wide, so
+    # a 1000 px WebP keeps the text crisp at a fraction of the PNG size.
     images = {}
     for name, path in [
-        ("diagram", WEB_DIR / "images" / "diagram.png"),
-        ("nurse", WEB_DIR / "images" / "nurse.png"),
+        ("diagram", WEB_DIR / "images" / "diagram.webp"),
+        ("nurse", WEB_DIR / "images" / "nurse.webp"),
     ]:
         if not path.exists():
             fail("image not found at %s" % path)
-        images[name] = "data:image/png;base64," + base64.b64encode(
+        images[name] = "data:image/webp;base64," + base64.b64encode(
             path.read_bytes()
         ).decode("ascii")
 
