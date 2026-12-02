@@ -327,7 +327,10 @@ def _(mo):
     (about $933\ \mathrm{Pa}$). The Reynolds number is $Re = 2 \rho Q /
     (\pi r \mu)$; above $Re = 2000$ the flow is turbulent and
     Poiseuille's law overpredicts the flow, so the computed rate is an
-    upper bound.
+    upper bound. The viscosity slider varies $\mu$ from 0.5 to
+    10 mPa·s as a single value for the whole flow; the density still
+    comes from the selected fluid. Blood is shear-thinning, so any
+    single viscosity is approximate.
     """)
 
 
@@ -343,6 +346,13 @@ def _(CATHETERS, mo):
         value="0.9% saline",
         label="Fluid",
     )
+    viscosity = mo.ui.slider(
+        start=0.5,
+        stop=10.0,
+        value=1.0,
+        step=0.1,
+        label="Viscosity μ (mPa·s; saline 1.0, blood 3.5)",
+    )
     height = mo.ui.slider(
         start=0.1, stop=2.0, value=0.8, step=0.05, label="Bag height h (m)"
     )
@@ -355,7 +365,7 @@ def _(CATHETERS, mo):
     ordered = mo.ui.slider(
         start=10, stop=500, value=100, step=5, label="Ordered rate (mL/h)"
     )
-    return bag_volume, closure, fluid, gauge, height, ordered
+    return bag_volume, closure, fluid, gauge, height, ordered, viscosity
 
 
 @app.cell
@@ -376,18 +386,33 @@ def _(
     reynolds_number,
     temperature,
     time_to_empty_h,
+    viscosity,
 ):
     flow_ml_h = flow_rate_ml_per_h(
-        gauge.value, fluid.value, height.value, closure.value
+        gauge.value,
+        fluid.value,
+        height.value,
+        closure.value,
+        viscosity_mpa_s=viscosity.value,
     )
     flow_m3_s = flow_rate_m3_per_s(
-        gauge.value, fluid.value, height.value, closure.value
+        gauge.value,
+        fluid.value,
+        height.value,
+        closure.value,
+        viscosity_mpa_s=viscosity.value,
     )
-    reynolds = reynolds_number(gauge.value, fluid.value, flow_m3_s)
+    reynolds = reynolds_number(
+        gauge.value, fluid.value, flow_m3_s, viscosity_mpa_s=viscosity.value
+    )
     turbulent = is_turbulent(reynolds)
     empty_h = time_to_empty_h(flow_m3_s, bag_volume.value)
     rx_closure, rx_status = prescription_closure(
-        gauge.value, fluid.value, height.value, ordered.value
+        gauge.value,
+        fluid.value,
+        height.value,
+        ordered.value,
+        viscosity_mpa_s=viscosity.value,
     )
     # Link between the two models: drops per minute equals the flow rate
     # multiplied by the drops per millilitre, at the drop factor and
@@ -423,6 +448,7 @@ def _(
     rx_closure,
     rx_status,
     turbulent,
+    viscosity,
 ):
     regime = (
         "turbulent — Poiseuille overpredicts, treat the flow as an upper bound"
@@ -437,8 +463,9 @@ def _(
         f"""
         ## Flow: {gauge.value}G, {fluid.value}
 
-        At a bag height $h$ of {height.value} m and a clamp closure of
-        {closure.value:.2f}:
+        At a bag height $h$ of {height.value} m, a viscosity $\\mu$ of
+        {viscosity.value:.1f} mPa·s (slider; saline 1.0, blood 3.5),
+        and a clamp closure of {closure.value:.2f}:
 
         - Flow rate $Q$ = {flow_ml_h:.1f} mL/h.
         - Drop rate = {flow_drops_min:.1f} drops/min (from the drop-size panel

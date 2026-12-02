@@ -118,7 +118,7 @@
   details.site-contents li { margin: 2px 0; }
   details.site-contents a.active { font-weight: 700; color: #3f6b4a; }
   @media (min-width: 701px) {
-    details.toc { position: sticky; top: 64px; }
+    details.toc { position: sticky; top: 64px; z-index: 2; }
   }
   .katex-display { overflow-x: auto; overflow-y: hidden; }
   code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
@@ -212,6 +212,9 @@
     <option value="saline">0.9% saline</option>
     <option value="blood">Whole blood</option>
   </select>
+  <label for="in-flow-viscosity">Viscosity &mu; (mPa&middot;s)</label>
+  <input type="range" id="in-flow-viscosity" min="0.5" max="10" step="0.1" value="1.0" disabled>
+  <span class="slider-value" id="in-flow-viscosity-value">1.0 mPa&middot;s</span>
   <label for="in-flow-height">Bag height h (m)</label>
   <input type="range" id="in-flow-height" min="0.1" max="2.0" step="0.05" value="0.8" disabled>
   <span class="slider-value" id="in-flow-height-value">0.80 m</span>
@@ -334,7 +337,7 @@
       <li>The bag height \(h\) is the vertical distance from the fluid surface in the bag to the cannula tip, in metres.</li>
       <li>Catheter inner radii and lengths are nominal and uncited; because the flow scales as the fourth power of the radius, a 10% radius error changes the flow by about 46%.</li>
       <li>Venous back-pressure is 7 mmHg (about 933 Pa).</li>
-      <li>Blood is treated as a Newtonian fluid with viscosity 3.5 mPa&middot;s; blood is shear-thinning, so this value is approximate and no non-Newtonian model is used.</li>
+      <li>Blood is treated as a Newtonian fluid; the viscosity slider defaults to 3.5 mPa&middot;s for blood, and blood is shear-thinning, so any single value is approximate and no non-Newtonian model is used.</li>
       <li>The roller clamp is a compressed 5 mm tubing segment whose radius is the tubing radius multiplied by one minus the closure.</li>
       <li>The friction factor and the giving-set resistance are constant over the infusion; the bag level falling as the bag drains is noted in the Theory tab and not simulated.</li>
     </ul>
@@ -406,6 +409,12 @@
   <p>These radii and lengths are nominal and uncited; they vary by manufacturer. The giving-set tubing is \(r = 1.5\ \mathrm{mm}\), \(L = 1.8\ \mathrm{m}\). The roller clamp is modelled as a compressed 5 mm tubing segment whose radius is the tubing radius multiplied by one minus the closure \(c\), where \(c\) is in \([0, 1)\):</p>
   <p>\[r_{\mathrm{clamp}} = r_{\mathrm{tubing}}\,(1 - c)\]</p>
   <p>A linear clamp scaling (flow proportional to one minus closure) is not physics: the clamp is a variable series resistance, and its resistance grows steeply as it closes because it scales as the inverse fourth power of the remaining radius.</p>
+  <h2 id="theory-viscosity">Viscosity</h2>
+  <p>The dynamic viscosity \(\mu\), in pascal-seconds (\(\mathrm{Pa\,s}\)), measures a fluid&rsquo;s resistance to flow: the internal friction between adjacent layers moving at different speeds. This page states viscosities in millipascal-seconds (\(\mathrm{mPa\,s}\)); water-like fluids are near \(1\ \mathrm{mPa\,s}\). The flow calculator defaults to \(1.0\ \mathrm{mPa\,s}\) for saline and \(3.5\ \mathrm{mPa\,s}\) for blood. The blood value is approximate: blood is shear-thinning, so its viscosity falls as the shear rate rises, and no single value describes it at every rate.</p>
+  <p>Every segment resistance is proportional to \(\mu\), so the total resistance is \(\mu\) multiplied by a geometric factor \(S\), in inverse cubic metres, that depends only on the lengths and radii:</p>
+  <p>\[Q = \frac{\Delta P}{\mu S}, \qquad S = \sum \frac{8L}{\pi r^4}\]</p>
+  <p>At fixed driving pressure and geometry the flow rate is therefore inversely proportional to the viscosity, \(Q \propto 1/\mu\). The Reynolds number carries a second factor of \(1/\mu\) through its denominator, so with \(Q \propto 1/\mu\) it falls as the inverse square, \(Re \propto 1/\mu^2\). For a 20G catheter with saline at a bag height of \(0.8\ \mathrm{m}\), wide open: at \(\mu = 1.0\ \mathrm{mPa\,s}\) the flow is \(6082\ \mathrm{mL/h}\) with \(Re = 2689\) (turbulent, so an upper bound); doubling the viscosity to \(2.0\ \mathrm{mPa\,s}\) halves the flow to \(3041\ \mathrm{mL/h}\) and quarters the Reynolds number to \(672\) (laminar).</p>
+  <p>Prescription mode moves the other way. At a fixed ordered rate, a higher viscosity raises the resistance of the catheter and tubing, so less clamp resistance is needed to reach the same total: the estimated closure falls. For a 20G catheter at a bag height of \(0.8\ \mathrm{m}\) and an ordered rate of \(100\ \mathrm{mL/h}\), the closure is \(0.94\) at \(1.0\ \mathrm{mPa\,s}\) and \(0.92\) at \(3.5\ \mathrm{mPa\,s}\). The flow calculator&rsquo;s viscosity slider varies \(\mu\) from \(0.5\) to \(10\ \mathrm{mPa\,s}\) as a single value for the whole flow; the density still comes from the selected fluid, and changing the fluid resets the slider to that fluid&rsquo;s value. The slider does not model shear-thinning: it cannot vary \(\mu\) with the shear rate inside the flow, so blood remains approximate at any slider setting.</p>
   <h2 id="theory-reynolds">Reynolds number and the laminar guard</h2>
   <p>Poiseuille&rsquo;s law holds for laminar flow. The Reynolds number \(Re\), dimensionless, for flow in the catheter is</p>
   <p>\[Re = \frac{2 \rho Q}{\pi r \mu}\]</p>
@@ -418,13 +427,13 @@
   <p>with \(Q\) in millilitres per hour and \(n\) in drops per millilitre. The flow rate sets how much liquid arrives; the drop size sets how many drops that liquid forms. Counting drops therefore measures the flow rate only when the drop size is known, and the printed drop factor assumes the drop size of water.</p>
   <p>The bag level falls as the bag drains, so \(h\) and the driving pressure fall during an infusion (about 15&ndash;20 cm for a litre bag, or about 20% of the driving pressure). That transient is noted here and not simulated.</p>
   <h2 id="theory-next">What comes next</h2>
-  <p>The two models on this page are closed-form and deliberately narrow: Tate&rsquo;s law for the drop size and Hagen&ndash;Poiseuille flow for the rate, with one surface tension, one density, and one viscosity per liquid. The physics below is left out of both models. Each item is a direction for further work.</p>
-  <p><strong>Viscosity and flow-rate effects.</strong> Blood is shear-thinning: its viscosity \(\mu\), in pascal-seconds, falls as the shear rate rises, so blood flows more easily at high rates than at low ones. The model uses a single fixed viscosity for blood, \(3.5\ \mathrm{mPa\,s}\), and so misses that change. The surface tension is also treated as fixed, but the surface tension of a fresh surface is above its equilibrium value until surfactants &mdash; plasma proteins and the phospholipids of a lipid emulsion &mdash; have had time to adsorb to it. At high drop-formation rates the surface is fresh, the surface tension is higher, and the drops are larger than the equilibrium value predicts.</p>
+  <p>The two models on this page are closed-form and deliberately narrow: Tate&rsquo;s law for the drop size and Hagen&ndash;Poiseuille flow for the rate, with one surface tension and one density per liquid, and a single viscosity value for the whole flow (the flow calculator&rsquo;s viscosity slider varies that value from \(0.5\) to \(10\ \mathrm{mPa\,s}\)). The physics below is left out of both models. Each item is a direction for further work.</p>
+  <p><strong>Viscosity and flow-rate effects.</strong> Blood is shear-thinning: its viscosity \(\mu\), in pascal-seconds, falls as the shear rate rises, so blood flows more easily at high rates than at low ones. The flow calculator&rsquo;s viscosity slider varies \(\mu\) as a single value for the whole flow (its default is the fluid&rsquo;s value: \(1.0\ \mathrm{mPa\,s}\) for saline, \(3.5\ \mathrm{mPa\,s}\) for blood), and so still misses that change: it does not model the viscosity varying with the shear rate inside the flow. The surface tension is also treated as fixed, but the surface tension of a fresh surface is above its equilibrium value until surfactants &mdash; plasma proteins and the phospholipids of a lipid emulsion &mdash; have had time to adsorb to it. At high drop-formation rates the surface is fresh, the surface tension is higher, and the drops are larger than the equilibrium value predicts.</p>
   <p><strong>The Bond number.</strong> The Bond number \(\mathrm{Bo}\), dimensionless, is the ratio of the gravitational force to the surface-tension force:</p>
   <p>\[\mathrm{Bo} = \frac{\rho g r^2}{\gamma}\]</p>
   <p>Here \(\rho\) is the density, \(g\) is the gravitational acceleration, \(r\) is the tip radius, and \(\gamma\) is the surface tension. A large Bond number means gravity dominates and the drop detaches sooner and smaller; a small Bond number means surface tension holds the drop longer. One number therefore summarises what Tate&rsquo;s law states through the separate values of density, tip radius, and surface tension.</p>
   <p><strong>Dripping versus jetting.</strong> At low flow the liquid detaches drop by drop; above a critical flow rate it leaves the tip as a continuous jet. The transition is governed by the Weber number, the ratio of inertial to surface-tension forces, and the capillary number, the ratio of viscous to surface-tension forces. The page states that the flow is a stream above about 300 drops per minute but does not compute where the transition occurs.</p>
-  <p><strong>Temperature-dependent viscosity.</strong> The temperature model adjusts the surface tension and the density, but the flow model holds the viscosity fixed. The viscosity of water falls by about 2% per kelvin near room temperature, so warm fluid flows more easily than the flow panel shows.</p>
+  <p><strong>Temperature-dependent viscosity.</strong> The temperature model adjusts the surface tension and the density, but it does not change the viscosity automatically. The viscosity of water falls by about 2% per kelvin near room temperature, so warm fluid flows more easily than the flow panel shows at the default viscosity; the viscosity slider lets the reader try a lower value by hand.</p>
   <p><strong>Minor losses.</strong> The drip chamber, the connectors, and the entrance to the catheter add resistances beyond the smooth-tube friction of Poiseuille&rsquo;s law. They are small at ordered rates and larger at wide-open flow.</p>
   <p><strong>The draining bag.</strong> The fluid level falls as the bag empties, so the driving pressure falls during an infusion; this is noted above and not simulated, and the models use one fixed height.</p>
   <p><strong>The full Bernoulli equation.</strong> The flow model uses the hydrostatic form of the pressure, \(\rho g h\) minus venous back-pressure. Moving liquid also carries kinetic energy per unit volume, \(\rho v^2 / 2\), where \(v\) is the velocity; it is small in the giving set but not zero.</p>
@@ -541,7 +550,7 @@ uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip; prin
 
 <section class="tabpanel" id="tab-tests" aria-label="Tests">
   <h2 id="tests-heading">Tests</h2>
-  <p>Reference test suite (pytest, run at build time): @@PYTEST_SUMMARY@@. Tolerances by numerical class: 64-bit floating point, about 1e-10 relative; the Harkins&ndash;Brown polynomial anchors, about 0.02 absolute; the deck-table comparison, 0.1 drops/mL for the aqueous liquids and 3 drops/mL for blood and lipid (see the Tests tab of the notebook for the reason). The input-range sweep covers temperature 0&ndash;40 &deg;C, drop factors 15/20/60, ordered rates 1&ndash;1000 mL/h, all seven liquids, gauges 14G&ndash;24G, bag heights 0.1&ndash;2.0 m, and clamp closures 0&ndash;0.99, including the regime crossovers (Reynolds number across 2000, driving pressure across zero, prescription feasibility).</p>
+  <p>Reference test suite (pytest, run at build time): @@PYTEST_SUMMARY@@. Tolerances by numerical class: 64-bit floating point, about 1e-10 relative; the Harkins&ndash;Brown polynomial anchors, about 0.02 absolute; the deck-table comparison, 0.1 drops/mL for the aqueous liquids and 3 drops/mL for blood and lipid (see the Tests tab of the notebook for the reason). The input-range sweep covers temperature 0&ndash;40 &deg;C, drop factors 15/20/60, ordered rates 1&ndash;1000 mL/h, all seven liquids, gauges 14G&ndash;24G, bag heights 0.1&ndash;2.0 m, clamp closures 0&ndash;0.99, and viscosity 0.5&ndash;10 mPa&middot;s, including the regime crossovers (Reynolds number across 2000, driving pressure across zero, prescription feasibility).</p>
   <h2 id="tests-selftest">Live self-test</h2>
   <p>The self-test below runs in Python in this browser (add <code>?selftest</code> to the page address for a scriptable check).</p>
   <pre id="selftest-output">Python is loading&hellip;</pre>
@@ -734,6 +743,7 @@ uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip; prin
     return {
       gauge: parseInt($("in-flow-gauge").value, 10),
       fluid: $("in-flow-fluid").value,
+      viscosity: parseFloat($("in-flow-viscosity").value),
       height: parseFloat($("in-flow-height").value),
       closure: parseFloat($("in-flow-closure").value),
       bag: parseFloat($("in-flow-bag").value),
@@ -824,14 +834,14 @@ uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip; prin
     setStep("drops-min", 'drops_per_min("' + t.liquid + '", ' + t.temp + ', r, ' + t.rate + ')', fmt(dpm, 1));
     var del = callPy("delivered_fraction", [t.liquid, t.temp, r, t.factor]);
     setStep("delivered", 'delivered_fraction("' + t.liquid + '", ' + t.temp + ', r, ' + t.factor + ')', fmt(del * 100, 0));
-    var q = callPy("flow_rate_ml_per_h", [f.gauge, f.fluid, f.height, f.closure]);
-    setStep("flow", 'Q = flow_rate_ml_per_h(' + f.gauge + ', "' + f.fluid + '", ' + f.height + ', ' + f.closure + ')', fmt(q, 1));
-    var qm3 = callPy("flow_rate_m3_per_s", [f.gauge, f.fluid, f.height, f.closure]);
-    var re = callPy("reynolds_number", [f.gauge, f.fluid, qm3]);
-    setStep("reynolds", 'Re = reynolds_number(' + f.gauge + ', "' + f.fluid + '", flow_rate_m3_per_s(' + f.gauge + ', "' + f.fluid + '", ' + f.height + ', ' + f.closure + '))', fmt(re, 0));
-    var rx = callPy("prescription_closure", [f.gauge, f.fluid, f.height, f.ordered]);
+    var q = callPy("flow_rate_ml_per_h", [f.gauge, f.fluid, f.height, f.closure, f.viscosity]);
+    setStep("flow", 'Q = flow_rate_ml_per_h(' + f.gauge + ', "' + f.fluid + '", ' + f.height + ', ' + f.closure + ', viscosity_mpa_s=' + f.viscosity + ')', fmt(q, 1));
+    var qm3 = callPy("flow_rate_m3_per_s", [f.gauge, f.fluid, f.height, f.closure, f.viscosity]);
+    var re = callPy("reynolds_number", [f.gauge, f.fluid, qm3, f.viscosity]);
+    setStep("reynolds", 'Re = reynolds_number(' + f.gauge + ', "' + f.fluid + '", flow_rate_m3_per_s(' + f.gauge + ', "' + f.fluid + '", ' + f.height + ', ' + f.closure + ', viscosity_mpa_s=' + f.viscosity + '), viscosity_mpa_s=' + f.viscosity + ')', fmt(re, 0));
+    var rx = callPy("prescription_closure", [f.gauge, f.fluid, f.height, f.ordered, f.viscosity]);
     var rxText = rx[1] === "ok" ? fmt(rx[0], 2) : rx[1];
-    setStep("prescription", 'c, status = prescription_closure(' + f.gauge + ', "' + f.fluid + '", ' + f.height + ', ' + f.ordered + ')', rxText);
+    setStep("prescription", 'c, status = prescription_closure(' + f.gauge + ', "' + f.fluid + '", ' + f.height + ', ' + f.ordered + ', viscosity_mpa_s=' + f.viscosity + ')', rxText);
   }
 
   // Visual simulator: drops fall in the drip-chamber drawing at the rate
@@ -913,7 +923,7 @@ uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip; prin
       return [row.name, fmt(row.drops_per_ml, 1), fmt(row.drops_per_min, 1), fmt(row.drops_in_15_s, 1), fmt(row.delivered_percent, 0)];
     }));
     lastTateFig = callPy("app_tate_figure", [t.factor]);
-    var flow = callPy("app_flow", [f.gauge, f.fluid, f.height, f.closure, f.bag, f.ordered, t.factor, t.temp]);
+    var flow = callPy("app_flow", [f.gauge, f.fluid, f.height, f.closure, f.bag, f.ordered, t.factor, t.temp, f.viscosity]);
     $("m-flow-rate").textContent = fmt(flow.flow_ml_per_h, 1);
     $("m-flow-drops-min").textContent = fmt(flow.drops_per_min, 1);
     $("m-flow-re").textContent = fmt(flow.reynolds, 0);
@@ -955,6 +965,7 @@ uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip; prin
     var sliders = [
       ["in-tate-temp", "in-tate-temp-value", function (v) { return v + " °C"; }],
       ["in-tate-rate", "in-tate-rate-value", function (v) { return v + " mL/h"; }],
+      ["in-flow-viscosity", "in-flow-viscosity-value", function (v) { return Number(v).toFixed(1) + " mPa·s"; }],
       ["in-flow-height", "in-flow-height-value", function (v) { return Number(v).toFixed(2) + " m"; }],
       ["in-flow-closure", "in-flow-closure-value", function (v) { return Number(v).toFixed(2) + (Number(v) === 0 ? " (wide open)" : ""); }],
       ["in-flow-bag", "in-flow-bag-value", function (v) { return v + " mL"; }],
@@ -967,8 +978,17 @@ uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip; prin
       input.addEventListener("input", function () { show(); computeAll(); });
       show();
     });
-    ["in-tate-liquid", "in-tate-factor", "in-flow-gauge", "in-flow-fluid"].forEach(function (id) {
+    ["in-tate-liquid", "in-tate-factor", "in-flow-gauge"].forEach(function (id) {
       $(id).addEventListener("change", computeAll);
+    });
+    // Changing the fluid resets the viscosity slider to that fluid's
+    // tabulated viscosity (saline 1.0, blood 3.5 mPa s), read from the
+    // reference implementation so the page never carries its own copy.
+    $("in-flow-fluid").addEventListener("change", function () {
+      var mu = callPy("fluid_viscosity_mpa_s", [$("in-flow-fluid").value]);
+      $("in-flow-viscosity").value = mu;
+      $("in-flow-viscosity-value").textContent = Number(mu).toFixed(1) + " mPa·s";
+      computeAll();
     });
   }
 

@@ -264,6 +264,23 @@ def _flow_fluid(fluid):
     return FLOW_FLUIDS[fluid]
 
 
+def fluid_viscosity_mpa_s(fluid):
+    """Viscosity of a flow fluid in mPa s (its tabulated value)."""
+    _rho, mu = _flow_fluid(fluid)
+    return mu * 1.0e3
+
+
+def _flow_mu_pa_s(fluid, viscosity_mpa_s):
+    """Viscosity in Pa s for a flow calculation: the override in mPa s
+    when given, otherwise the fluid's tabulated value."""
+    if viscosity_mpa_s is None:
+        _rho, mu = _flow_fluid(fluid)
+        return mu
+    if viscosity_mpa_s <= 0.0:
+        raise ValueError("viscosity %.3f mPa s must be positive" % viscosity_mpa_s)
+    return viscosity_mpa_s * 1.0e-3
+
+
 def resistance_pa_s_per_m3(mu_pa_s, length_m, radius_m):
     """Poiseuille resistance of one segment, R = 8 mu L / (pi r^4)."""
     return 8.0 * mu_pa_s * length_m / (math.pi * radius_m ** 4)
@@ -282,18 +299,20 @@ def clamp_resistance_pa_s_per_m3(mu_pa_s, closure):
     return resistance_pa_s_per_m3(mu_pa_s, CLAMP_LENGTH_M, radius_m)
 
 
-def flow_rate_m3_per_s(gauge, fluid, height_m, closure=0.0):
+def flow_rate_m3_per_s(gauge, fluid, height_m, closure=0.0, viscosity_mpa_s=None):
     """Volume flow rate in m^3/s, from Q = dP / (R_catheter + R_tubing
     + R_clamp), with dP = rho g h - P_venous.
 
     height_m is the vertical distance from the fluid surface in the bag to
-    the cannula tip. Returns 0 when the head does not exceed the venous
-    back-pressure.
+    the cannula tip. viscosity_mpa_s overrides the fluid's viscosity in
+    mPa s; None uses the fluid's tabulated value. Returns 0 when the head
+    does not exceed the venous back-pressure.
     """
     if height_m < 0.0:
         raise ValueError("bag height must not be negative")
     radius_m, length_m = _catheter(gauge)
-    rho, mu = _flow_fluid(fluid)
+    rho, _mu = _flow_fluid(fluid)
+    mu = _flow_mu_pa_s(fluid, viscosity_mpa_s)
     driving_pa = rho * G * height_m - P_VENOUS_PA
     if driving_pa <= 0.0:
         return 0.0
@@ -305,15 +324,16 @@ def flow_rate_m3_per_s(gauge, fluid, height_m, closure=0.0):
     return driving_pa / total_r
 
 
-def flow_rate_ml_per_h(gauge, fluid, height_m, closure=0.0):
+def flow_rate_ml_per_h(gauge, fluid, height_m, closure=0.0, viscosity_mpa_s=None):
     """Volume flow rate in mL/h."""
-    return flow_rate_m3_per_s(gauge, fluid, height_m, closure) * 3.6e9
+    return flow_rate_m3_per_s(gauge, fluid, height_m, closure, viscosity_mpa_s) * 3.6e9
 
 
-def reynolds_number(gauge, fluid, flow_m3_per_s):
+def reynolds_number(gauge, fluid, flow_m3_per_s, viscosity_mpa_s=None):
     """Reynolds number in the catheter: Re = 2 rho Q / (pi r mu)."""
     radius_m, _length_m = _catheter(gauge)
-    rho, mu = _flow_fluid(fluid)
+    rho, _mu = _flow_fluid(fluid)
+    mu = _flow_mu_pa_s(fluid, viscosity_mpa_s)
     return 2.0 * rho * flow_m3_per_s / (math.pi * radius_m * mu)
 
 
@@ -329,18 +349,21 @@ def time_to_empty_h(flow_m3_per_s, bag_volume_ml):
     return bag_volume_ml * 1.0e-6 / flow_m3_per_s / 3600.0
 
 
-def prescription_closure(gauge, fluid, height_m, target_ml_per_h):
+def prescription_closure(gauge, fluid, height_m, target_ml_per_h, viscosity_mpa_s=None):
     """Clamp closure that delivers target_ml_per_h, by inverting the
     resistance model.
 
-    Returns (closure, status) with closure in [0, 1) and status one of:
-    "ok", "exceeds wide-open flow" (target above the fully-open flow),
-    "clamp nearly closed" (closure above 0.99).
+    viscosity_mpa_s overrides the fluid's viscosity in mPa s; None uses
+    the fluid's tabulated value. Returns (closure, status) with closure
+    in [0, 1) and status one of: "ok", "exceeds wide-open flow" (target
+    above the fully-open flow), "clamp nearly closed" (closure above
+    0.99).
     """
     if target_ml_per_h <= 0.0:
         raise ValueError("ordered rate must be positive")
     radius_m, length_m = _catheter(gauge)
-    rho, mu = _flow_fluid(fluid)
+    rho, _mu = _flow_fluid(fluid)
+    mu = _flow_mu_pa_s(fluid, viscosity_mpa_s)
     driving_pa = rho * G * height_m - P_VENOUS_PA
     if driving_pa <= 0.0:
         return 0.0, "no flow: head does not exceed venous back-pressure"

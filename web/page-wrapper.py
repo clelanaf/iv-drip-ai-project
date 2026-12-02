@@ -59,16 +59,24 @@ def app_tate_figure(drop_factor):
 
 
 def app_flow(gauge, fluid, height_m, closure, bag_volume_ml, ordered_ml_per_h,
-             drop_factor, temp_c):
-    """Display values for the flow calculator."""
-    flow_m3_s = flow_rate_m3_per_s(gauge, fluid, height_m, closure)
-    reynolds = reynolds_number(gauge, fluid, flow_m3_s)
+             drop_factor, temp_c, viscosity_mpa_s=None):
+    """Display values for the flow calculator.
+
+    viscosity_mpa_s overrides the fluid's viscosity in mPa s; None uses
+    the fluid's tabulated value. The density still comes from the fluid.
+    """
+    flow_m3_s = flow_rate_m3_per_s(
+        gauge, fluid, height_m, closure, viscosity_mpa_s
+    )
+    reynolds = reynolds_number(gauge, fluid, flow_m3_s, viscosity_mpa_s)
     tip_radius_m = calibrate_tip_radius_m(drop_factor)
     rx_closure, rx_status = prescription_closure(
-        gauge, fluid, height_m, ordered_ml_per_h
+        gauge, fluid, height_m, ordered_ml_per_h, viscosity_mpa_s
     )
     return {
-        "flow_ml_per_h": flow_rate_ml_per_h(gauge, fluid, height_m, closure),
+        "flow_ml_per_h": flow_rate_ml_per_h(
+            gauge, fluid, height_m, closure, viscosity_mpa_s
+        ),
         "drops_per_min": drops_per_min_from_flow(
             flow_m3_s, fluid, temp_c, tip_radius_m
         ),

@@ -121,6 +121,13 @@ def verify_wrapper():
     if abs(flow["flow_ml_per_h"]
            - iv_drip.flow_rate_ml_per_h(20, "saline", 0.8, 0.0)) > 1e-9:
         fail("wrapper app_flow is wrong")
+    flow_mu = app_flow(20, "saline", 0.8, 0.0, 1000.0, 100.0, 20.0, 20.0, 2.0)
+    if abs(flow_mu["flow_ml_per_h"]
+           - iv_drip.flow_rate_ml_per_h(
+               20, "saline", 0.8, 0.0, viscosity_mpa_s=2.0)) > 1e-9:
+        fail("wrapper app_flow viscosity override is wrong")
+    if abs(flow_mu["flow_ml_per_h"] - 0.5 * flow["flow_ml_per_h"]) > 1e-9:
+        fail("wrapper app_flow does not halve the flow at doubled viscosity")
     flow_figure = app_flow_figure()
     if len(flow_figure["gauges"]) != 6:
         fail("wrapper app_flow_figure is wrong")

@@ -174,6 +174,78 @@ try {
   const mfrRows = await desktop.$$eval("#mfr-table tbody tr", (rows) => rows.length);
   check("desktop: manufacturer validation table has 6 rows", mfrRows === 6, String(mfrRows));
 
+  // Viscosity slider on the flow calculator.
+  const visSlider = await desktop.$("#in-flow-viscosity");
+  check("desktop: viscosity slider present", visSlider !== null);
+  const visAttrs = await desktop.$eval("#in-flow-viscosity", (el) => ({ min: el.min, max: el.max, step: el.step, value: el.value }));
+  check("desktop: viscosity slider range 0.5-10 step 0.1", visAttrs.min === "0.5" && visAttrs.max === "10" && visAttrs.step === "0.1", JSON.stringify(visAttrs));
+  check("desktop: viscosity slider defaults to the fluid value (saline 1.0)", visAttrs.value === "1", JSON.stringify(visAttrs));
+  const visLabel = (await desktop.textContent('label[for="in-flow-viscosity"]')).trim();
+  check("desktop: viscosity slider label", visLabel === "Viscosity μ (mPa·s)", visLabel);
+  const visValue = (await desktop.textContent("#in-flow-viscosity-value")).trim();
+  check("desktop: viscosity value display", visValue === "1.0 mPa·s", visValue);
+  // Changing the fluid resets the slider to that fluid's viscosity.
+  await desktop.evaluate(() => {
+    const s = document.querySelector("#in-flow-fluid");
+    s.value = "blood";
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await desktop.waitForFunction(() => document.querySelector("#in-flow-viscosity").value === "3.5", null, { timeout: 5000 });
+  check("desktop: changing fluid to blood resets viscosity to 3.5", true);
+  await desktop.evaluate(() => {
+    const s = document.querySelector("#in-flow-fluid");
+    s.value = "saline";
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await desktop.waitForFunction(() => document.querySelector("#in-flow-viscosity").value === "1", null, { timeout: 5000 });
+  check("desktop: changing fluid back to saline resets viscosity to 1.0", true);
+  // Moving the slider changes the flow outputs in the expected direction:
+  // higher viscosity means lower flow, lower Reynolds number, and a more
+  // open clamp for the same ordered rate.
+  const flowAt = async () => ({
+    rate: parseFloat((await metric("m-flow-rate")).replace(/,/g, "")),
+    re: parseInt((await metric("m-flow-re")).replace(/,/g, ""), 10),
+    rx: (await metric("m-flow-rx")).trim(),
+  });
+  const flowBase = await flowAt();
+  await desktop.evaluate(() => {
+    const s = document.querySelector("#in-flow-viscosity");
+    s.value = "10";
+    s.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await desktop.waitForFunction(() => {
+    const v = parseFloat(document.getElementById("m-flow-rate").textContent);
+    return Number.isFinite(v) && v < 1000;
+  }, null, { timeout: 5000 });
+  const flowHigh = await flowAt();
+  check("desktop: raising viscosity lowers the flow rate", flowHigh.rate < flowBase.rate, flowBase.rate + " -> " + flowHigh.rate);
+  check("desktop: raising viscosity lowers the Reynolds number", flowHigh.re < flowBase.re, flowBase.re + " -> " + flowHigh.re);
+  check("desktop: raising viscosity lowers the prescription closure", parseFloat(flowHigh.rx) < parseFloat(flowBase.rx), flowBase.rx + " -> " + flowHigh.rx);
+  // Extremes give finite, sensible values.
+  await desktop.evaluate(() => {
+    const s = document.querySelector("#in-flow-viscosity");
+    s.value = "0.5";
+    s.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await desktop.waitForFunction(() => {
+    const v = parseFloat(document.getElementById("m-flow-rate").textContent);
+    return Number.isFinite(v) && v > 10000;
+  }, null, { timeout: 5000 });
+  const flowLow = await flowAt();
+  check("desktop: viscosity 0.5 gives a finite flow rate", Number.isFinite(flowLow.rate) && flowLow.rate > 0, String(flowLow.rate));
+  check("desktop: viscosity 0.5 gives a finite Reynolds number", Number.isFinite(flowLow.re) && flowLow.re > 0, String(flowLow.re));
+  check("desktop: viscosity 0.5 keeps prescription feasible", /^\d+\.\d+$/.test(flowLow.rx), flowLow.rx);
+  // Back to the default, so later checks see the ordinary state.
+  await desktop.evaluate(() => {
+    const s = document.querySelector("#in-flow-viscosity");
+    s.value = "1";
+    s.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await desktop.waitForFunction(() => document.querySelector("#in-flow-viscosity-value").textContent.trim() === "1.0 mPa·s", null, { timeout: 5000 });
+  await desktop.evaluate(() => { document.querySelector("#in-flow-viscosity").scrollIntoView({ block: "center" }); });
+  await desktop.waitForTimeout(300);
+  await desktop.screenshot({ path: path.join(shotsDir, "desktop-viscosity.png"), fullPage: false });
+
   // Every tab renders.
   const tabs = ["tab-start", "tab-app", "tab-theory", "tab-python", "tab-comparison", "tab-performance", "tab-readers", "tab-sources", "tab-tests", "tab-video"];
   for (const tab of tabs) {
@@ -278,7 +350,7 @@ try {
   check("desktop: Contents block is open", contentsOpen);
   const contentsTabLinks = await desktop.$$eval("#site-contents > ul > li > a", (links) => links.map((a) => a.getAttribute("href")));
   check("desktop: Contents lists all 10 tabs", contentsTabLinks.length === 10, contentsTabLinks.join(","));
-  for (const href of ["#theory-tate", "#app-flow", "#tests-manufacturer", "#python-step-3", "#start-path", "#video-presentation", "#video-transcript-heading"]) {
+  for (const href of ["#theory-tate", "#theory-viscosity", "#app-flow", "#tests-manufacturer", "#python-step-3", "#start-path", "#video-presentation", "#video-transcript-heading"]) {
     const present = (await desktop.$(`#site-contents a[href="${href}"]`)) !== null;
     check("desktop: Contents links " + href, present);
   }
@@ -328,6 +400,14 @@ try {
   check("desktop: Tate figure is Fig. 3", tateCaption.startsWith("Fig. 3 |"), tateCaption.slice(0, 60));
   const flowCaption = (await desktop.textContent("#fig-flow + figcaption")).trim();
   check("desktop: flow figure is Fig. 4", flowCaption.startsWith("Fig. 4 |"), flowCaption.slice(0, 60));
+  // Theory viscosity subsection and consistent What-comes-next wording.
+  const visHeading = (await desktop.textContent("#theory-viscosity")).trim();
+  check("desktop: Theory viscosity subsection present", visHeading === "Viscosity", visHeading);
+  const theoryText = await desktop.$eval("#tab-theory", (el) => el.textContent);
+  check("desktop: Theory viscosity subsection states the 1/mu law", theoryText.includes("inversely proportional to the viscosity"), "");
+  check("desktop: What comes next mentions the viscosity slider", theoryText.includes("viscosity slider"), "");
+  check("desktop: viscosity item still says single value", theoryText.includes("single value"), "");
+  check("desktop: temperature item points at the slider", theoryText.includes("try a lower value by hand"), "");
   await desktop.click('nav.tabs button[data-tab="tab-app"]');
   await desktop.waitForTimeout(300);
   await desktop.evaluate(() => { const s = document.querySelector("aside.sidebar"); s.scrollTop = s.scrollHeight; });
@@ -336,6 +416,9 @@ try {
   await desktop.click('nav.tabs button[data-tab="tab-theory"]');
   await desktop.waitForTimeout(500);
   await desktop.screenshot({ path: path.join(shotsDir, "desktop-theory.png"), fullPage: false });
+  await desktop.evaluate(() => { document.querySelector("#theory-viscosity").scrollIntoView({ behavior: "instant" }); });
+  await desktop.waitForTimeout(500);
+  await desktop.screenshot({ path: path.join(shotsDir, "desktop-theory-viscosity.png"), fullPage: false });
   await desktop.click('nav.tabs button[data-tab="tab-python"]');
   await desktop.waitForTimeout(500);
   await desktop.screenshot({ path: path.join(shotsDir, "desktop-python.png"), fullPage: false });
@@ -378,6 +461,11 @@ try {
   const fragTheoryActive = await frag.$eval("#tab-theory", (el) => el.classList.contains("active"));
   check("fragment #theory-poiseuille: Theory tab displays", fragTheoryActive);
   check("fragment #theory-poiseuille: address kept", (await frag.evaluate(() => window.location.hash)) === "#theory-poiseuille");
+  await frag.goto(base + "#theory-viscosity", { waitUntil: "domcontentloaded" });
+  await frag.waitForSelector("#py-status.ready", { timeout: 120000 });
+  const fragVisActive = await frag.$eval("#tab-theory", (el) => el.classList.contains("active"));
+  check("fragment #theory-viscosity: Theory tab displays", fragVisActive);
+  check("fragment #theory-viscosity: address kept", (await frag.evaluate(() => window.location.hash)) === "#theory-viscosity");
   await frag.close();
   await fragCtx.close();
 
@@ -409,6 +497,29 @@ try {
   const mobileScrollApp = await mobile.evaluate(() => document.documentElement.scrollWidth);
   check("mobile: no horizontal scroll on the App tab", mobileScrollApp <= 391, "scrollWidth=" + mobileScrollApp);
   await mobile.screenshot({ path: path.join(shotsDir, "mobile-visual.png"), fullPage: false });
+  // Viscosity slider on mobile: present, changes the flow rate, no scroll.
+  const mobileVis = await mobile.$("#in-flow-viscosity");
+  check("mobile: viscosity slider present on the App tab", mobileVis !== null);
+  await mobile.evaluate(() => {
+    const s = document.querySelector("#in-flow-viscosity");
+    s.value = "10";
+    s.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await mobile.waitForFunction(() => {
+    const v = parseFloat(document.getElementById("m-flow-rate").textContent);
+    return Number.isFinite(v) && v < 1000;
+  }, null, { timeout: 5000 });
+  check("mobile: viscosity slider changes the flow rate", true);
+  const mobileScrollVis = await mobile.evaluate(() => document.documentElement.scrollWidth);
+  check("mobile: no horizontal scroll with viscosity at 10", mobileScrollVis <= 391, "scrollWidth=" + mobileScrollVis);
+  await mobile.evaluate(() => { document.querySelector("#in-flow-viscosity").scrollIntoView({ block: "center" }); });
+  await mobile.waitForTimeout(300);
+  await mobile.screenshot({ path: path.join(shotsDir, "mobile-viscosity.png"), fullPage: false });
+  await mobile.evaluate(() => {
+    const s = document.querySelector("#in-flow-viscosity");
+    s.value = "1";
+    s.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   const mobileContentsOpen = await mobile.$eval("#site-contents", (el) => el.open);
   check("mobile: Contents block is collapsed", mobileContentsOpen === false);
   await mobile.click("#site-contents summary");

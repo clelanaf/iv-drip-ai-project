@@ -263,6 +263,81 @@ def test_manufacturer_turbulent_except_24g():
             assert row["turbulent"]
 
 
+# --- Viscosity override -----------------------------------------------------------
+
+def test_viscosity_override_defaults_unchanged():
+    # None means the fluid's tabulated viscosity: saline 1.0, blood 3.5.
+    assert m.flow_rate_m3_per_s(20, "saline", 0.8, 0.0) == pytest.approx(
+        m.flow_rate_m3_per_s(20, "saline", 0.8, 0.0, viscosity_mpa_s=1.0)
+    )
+    assert m.flow_rate_m3_per_s(20, "blood", 0.8, 0.0) == pytest.approx(
+        m.flow_rate_m3_per_s(20, "blood", 0.8, 0.0, viscosity_mpa_s=3.5)
+    )
+    assert m.fluid_viscosity_mpa_s("saline") == pytest.approx(1.0)
+    assert m.fluid_viscosity_mpa_s("blood") == pytest.approx(3.5)
+
+
+def test_viscosity_override_invalid():
+    with pytest.raises(ValueError):
+        m.flow_rate_m3_per_s(20, "saline", 0.8, 0.0, viscosity_mpa_s=0.0)
+    with pytest.raises(ValueError):
+        m.flow_rate_m3_per_s(20, "saline", 0.8, 0.0, viscosity_mpa_s=-1.0)
+    with pytest.raises(ValueError):
+        m.prescription_closure(20, "saline", 0.8, 100.0, viscosity_mpa_s=0.0)
+
+
+@pytest.mark.parametrize("gauge", [14, 20, 24])
+@pytest.mark.parametrize("height", [0.3, 0.8, 2.0])
+@pytest.mark.parametrize("closure", [0.0, 0.9])
+def test_flow_proportional_to_one_over_mu(gauge, height, closure):
+    # Every resistance scales with mu, so at fixed driving pressure
+    # Q(mu) is proportional to 1/mu: doubling mu halves the flow.
+    q1 = m.flow_rate_m3_per_s(
+        gauge, "saline", height, closure, viscosity_mpa_s=1.0
+    )
+    q2 = m.flow_rate_m3_per_s(
+        gauge, "saline", height, closure, viscosity_mpa_s=2.0
+    )
+    assert q1 / q2 == pytest.approx(2.0, rel=1e-9)
+
+
+def test_reynolds_falls_as_mu_rises():
+    # Re = 2 rho Q / (pi r mu) with Q proportional to 1/mu, so Re is
+    # proportional to 1/mu^2: doubling mu quarters the Reynolds number.
+    q1 = m.flow_rate_m3_per_s(20, "saline", 0.8, 0.0, viscosity_mpa_s=1.0)
+    q2 = m.flow_rate_m3_per_s(20, "saline", 0.8, 0.0, viscosity_mpa_s=2.0)
+    re1 = m.reynolds_number(20, "saline", q1, viscosity_mpa_s=1.0)
+    re2 = m.reynolds_number(20, "saline", q2, viscosity_mpa_s=2.0)
+    assert re1 / re2 == pytest.approx(4.0, rel=1e-9)
+    assert re2 < re1
+
+
+def test_prescription_closure_falls_with_mu():
+    # At fixed target rate, a higher viscosity raises the resistance of
+    # the fixed segments, so less clamp resistance is needed to hit the
+    # target: the clamp ends up more open, not more closed. (Saline
+    # 0.9434, blood 0.9231 at 20G, h = 0.8 m, 100 mL/h.)
+    closures = [
+        m.prescription_closure(
+            20, "saline", 0.8, 100.0, viscosity_mpa_s=mu
+        )[0]
+        for mu in (0.5, 1.0, 3.5, 10.0)
+    ]
+    assert closures == sorted(closures, reverse=True)
+    assert all(0.0 <= c < 1.0 for c in closures)
+
+
+def test_prescription_hits_ordered_rate_with_override():
+    for mu in (0.5, 1.0, 3.5, 10.0):
+        closure, status = m.prescription_closure(
+            20, "saline", 0.8, 100.0, viscosity_mpa_s=mu
+        )
+        assert status == "ok"
+        assert m.flow_rate_ml_per_h(
+            20, "saline", 0.8, closure, viscosity_mpa_s=mu
+        ) == pytest.approx(100.0, rel=1e-6)
+
+
 # --- Whole-range sweep ---------------------------------------------------------------
 
 @pytest.mark.parametrize("temp_c", [0.0, 20.0, 40.0])
@@ -286,6 +361,24 @@ def test_poiseuille_sweep_finite_nonnegative(gauge, height, closure):
     reynolds = m.reynolds_number(gauge, "saline", flow)
     assert math.isfinite(reynolds) and reynolds >= 0.0
     assert math.isfinite(m.time_to_empty_h(flow, 1000.0))
+
+
+@pytest.mark.parametrize("mu", [0.5, 1.0, 3.5, 10.0])
+@pytest.mark.parametrize("gauge", [14, 16, 18, 20, 22, 24])
+@pytest.mark.parametrize("height", [0.1, 0.3, 0.8, 1.0, 2.0])
+@pytest.mark.parametrize("closure", [0.0, 0.5, 0.9, 0.99])
+def test_poiseuille_viscosity_sweep_finite_nonnegative(mu, gauge, height, closure):
+    flow = m.flow_rate_m3_per_s(
+        gauge, "saline", height, closure, viscosity_mpa_s=mu
+    )
+    assert math.isfinite(flow) and flow >= 0.0
+    reynolds = m.reynolds_number(gauge, "saline", flow, viscosity_mpa_s=mu)
+    assert math.isfinite(reynolds) and reynolds >= 0.0
+    assert math.isfinite(m.time_to_empty_h(flow, 1000.0))
+    closure_rx, status = m.prescription_closure(
+        gauge, "saline", height, 100.0, viscosity_mpa_s=mu
+    )
+    assert math.isfinite(closure_rx) and 0.0 <= closure_rx < 1.0
 
 
 def test_selftest_all_pass():
