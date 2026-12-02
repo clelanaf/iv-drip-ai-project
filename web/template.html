@@ -8,19 +8,47 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <style>
+  @font-face {
+    font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap;
+    src: url(data:font/woff2;base64,@@FONT_INTER_B64@@) format("woff2");
+  }
+  @font-face {
+    font-family: "Inter"; font-style: normal; font-weight: 700; font-display: swap;
+    src: url(data:font/woff2;base64,@@FONT_INTER_B64@@) format("woff2");
+  }
+  @font-face {
+    font-family: "Space Grotesk"; font-style: normal; font-weight: 600; font-display: swap;
+    src: url(data:font/woff2;base64,@@FONT_GROTESK_B64@@) format("woff2");
+  }
+  @font-face {
+    font-family: "Space Grotesk"; font-style: normal; font-weight: 700; font-display: swap;
+    src: url(data:font/woff2;base64,@@FONT_GROTESK_B64@@) format("woff2");
+  }
   * { box-sizing: border-box; }
-  html { background: #f6f1e7; }
+  html { background: #f6f1e7; scroll-behavior: smooth; }
   body {
     margin: 0; background: #f6f1e7; color: #26302b;
-    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 16px; line-height: 1.55;
+    font-family: "Inter", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 17px; line-height: 1.6;
   }
+  h1, h2, h3 { font-family: "Space Grotesk", "Inter", -apple-system, "Segoe UI", sans-serif; }
   a { color: #3f6b4a; }
   a:visited { color: #6b5f4a; }
-  header.page-head { padding: 20px 24px 12px 24px; border-bottom: 1px solid #d8cfb8; }
-  header.page-head h1 { margin: 0 0 4px 0; font-size: 1.6rem; line-height: 1.25; color: #2f5233; }
-  header.page-head p { margin: 4px 0; }
-  header.page-head .attribution { font-size: 0.9rem; color: #5a6258; }
+  header.page-head { border-bottom: 1px solid #d8cfb8; }
+  .hero { background: #24402b; color: #f6f1e7; padding: 40px 32px 36px 32px; }
+  .hero-eyebrow { margin: 0 0 12px 0; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: #b7d3bc; }
+  .hero h1 { margin: 0 0 12px 0; font-size: 2.5rem; line-height: 1.15; color: #fffdf6; }
+  .hero-question { margin: 0 0 8px 0; font-size: 1.3rem; line-height: 1.4; color: #f6f1e7; }
+  .hero-sub { margin: 0; font-size: 1rem; color: #cfe0d2; }
+  .hero-stats { display: flex; flex-wrap: wrap; gap: 16px; margin: 24px 0 8px 0; }
+  .hero-stat { background: rgba(255, 253, 246, 0.10); border: 1px solid rgba(255, 253, 246, 0.35); border-radius: 10px; padding: 16px 20px; min-width: 240px; flex: 0 1 320px; }
+  .hero-stat-value { font-family: "Space Grotesk", "Inter", sans-serif; font-size: 2.1rem; font-weight: 700; line-height: 1.1; color: #fffdf6; }
+  .hero-stat-label { font-size: 0.95rem; line-height: 1.45; color: #d8e6da; margin-top: 4px; }
+  .hero-note { margin: 8px 0 0 0; font-size: 0.9rem; color: #b7d3bc; }
+  .hero-cta { margin: 24px 0 0 0; }
+  .hero-cta a { display: inline-block; background: #fffdf6; color: #24402b; padding: 12px 22px; border-radius: 6px; font-weight: 700; text-decoration: none; }
+  .hero-cta a:hover { background: #e9f2e4; }
+  header.page-head .attribution { font-size: 0.9rem; color: #5a6258; margin: 0; padding: 14px 32px; }
   .layout { display: flex; align-items: flex-start; }
   aside.sidebar {
     flex: 0 0 300px; width: 300px; position: sticky; top: 0;
@@ -39,21 +67,29 @@
   aside.sidebar .status { font-size: 0.9rem; padding: 8px; border: 1px solid #a8a58e; border-radius: 4px; background: #fffdf6; }
   aside.sidebar .status.ready { border-color: #4a7a57; }
   aside.sidebar .status.error { border-color: #b0724f; }
-  main { flex: 1 1 auto; min-width: 0; padding: 0 24px 48px 24px; }
+  main { flex: 1 1 auto; min-width: 0; max-width: 1060px; padding: 0 32px 48px 32px; }
   nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 0; border-bottom: 1px solid #d8cfb8; position: sticky; top: 0; background: #f6f1e7; z-index: 5; }
   nav.tabs button {
-    font-size: 0.95rem; padding: 8px 12px; border: 1px solid #a8a58e;
-    border-radius: 4px; background: #ece5d3; cursor: pointer; color: #26302b;
+    font-family: "Space Grotesk", "Inter", sans-serif; font-weight: 600;
+    font-size: 0.95rem; padding: 10px 14px; border: 1px solid #a8a58e;
+    border-radius: 6px; background: #ece5d3; cursor: pointer; color: #26302b;
   }
   nav.tabs button[aria-selected="true"] { background: #4a7a57; color: #ffffff; border-color: #4a7a57; }
   section.tabpanel { display: none; }
-  section.tabpanel.active { display: block; }
-  h2 { font-size: 1.35rem; margin: 28px 0 8px 0; color: #2f5233; }
-  h3 { font-size: 1.15rem; margin: 22px 0 6px 0; color: #2f5233; }
+  section.tabpanel.active { display: block; animation: fade-in 0.25s ease; }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    section.tabpanel.active { animation: none; }
+    .metric { transition: none; }
+  }
+  h2 { font-size: 1.6rem; margin: 32px 0 10px 0; color: #2f5233; }
+  h3 { font-size: 1.3rem; margin: 26px 0 8px 0; color: #2f5233; }
   p { margin: 8px 0; }
-  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
-  .metric { border: 1px solid #c9c2ab; border-radius: 6px; padding: 12px; background: #fffdf6; }
-  .metric-value { font-size: 1.5rem; font-weight: 600; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin: 20px 0; }
+  .metric { border: 1px solid #c9c2ab; border-radius: 10px; padding: 18px 20px; background: #fffdf6; box-shadow: 0 1px 3px rgba(38, 48, 43, 0.12); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .metric:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(38, 48, 43, 0.16); }
+  .metric-value { font-family: "Space Grotesk", "Inter", sans-serif; font-size: 1.9rem; font-weight: 700; }
   .metric-label { font-size: 0.9rem; color: #5a6258; }
   .metric-note { font-size: 0.85rem; color: #5a6258; }
   .table-scroll { overflow-x: auto; margin: 12px 0; }
@@ -64,19 +100,19 @@
   .figure { margin: 16px 0; }
   .figure .plot { width: 100%; height: 420px; }
   figcaption { font-size: 0.9rem; color: #5a6258; margin-top: 4px; }
-  .assumptions { border: 1px solid #c9c2ab; border-radius: 6px; padding: 12px 16px; background: #f2ecdc; margin: 16px 0; }
+  .assumptions { border: 1px solid #c9c2ab; border-radius: 10px; padding: 12px 16px; background: #f2ecdc; margin: 16px 0; }
   .assumptions h3 { margin-top: 0; }
-  .warning { border: 1px solid #b0724f; border-radius: 6px; padding: 12px 16px; background: #f7efe0; margin: 16px 0; }
-  .nurse-note { border-left: 4px solid #4a7a57; border-radius: 0 6px 6px 0; padding: 12px 16px; background: #fffdf6; margin: 16px 0; }
+  .warning { border: 1px solid #b0724f; border-radius: 10px; padding: 12px 16px; background: #f7efe0; margin: 16px 0; }
+  .nurse-note { border-left: 4px solid #4a7a57; border-radius: 0 10px 10px 0; padding: 12px 16px; background: #fffdf6; margin: 16px 0; }
   .nurse-note p { margin: 0; }
-  .visual { border: 1px solid #c9c2ab; border-radius: 6px; padding: 12px 16px; background: #fffdf6; margin: 16px 0; text-align: center; }
-  .visual svg { max-width: 100%; height: auto; }
+  .visual { border: 1px solid #c9c2ab; border-radius: 10px; padding: 12px 16px; background: #fffdf6; margin: 16px 0; text-align: center; }
+  .visual svg { width: min(420px, 100%); height: auto; }
   .visual-status { font-size: 0.9rem; color: #5a6258; text-align: left; }
-  details.toc { border: 1px solid #c9c2ab; border-radius: 6px; padding: 8px 12px; margin: 16px 0; background: #f2ecdc; }
+  details.toc { border: 1px solid #c9c2ab; border-radius: 10px; padding: 8px 12px; margin: 16px 0; background: #f2ecdc; }
   details.toc summary { cursor: pointer; font-weight: 600; }
   details.toc ul { margin: 8px 0 4px 0; padding-left: 20px; }
   details.toc a.active { font-weight: 700; color: #3f6b4a; }
-  details.site-contents { border: 1px solid #c9c2ab; border-radius: 6px; padding: 8px 12px; margin: 16px 0; background: #fffdf6; }
+  details.site-contents { border: 1px solid #c9c2ab; border-radius: 10px; padding: 8px 12px; margin: 16px 0; background: #fffdf6; }
   details.site-contents summary { cursor: pointer; font-weight: 600; }
   details.site-contents ul { margin: 8px 0 4px 0; padding-left: 20px; }
   details.site-contents li { margin: 2px 0; }
@@ -86,18 +122,33 @@
   }
   .katex-display { overflow-x: auto; overflow-y: hidden; }
   code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-  pre { background: #f2ecdc; border: 1px solid #c9c2ab; border-radius: 6px; padding: 12px; overflow-x: auto; font-size: 0.85rem; }
+  pre { background: #f2ecdc; border: 1px solid #c9c2ab; border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 0.85rem; }
   code { font-size: 0.9rem; }
-  .step { border: 1px solid #c9c2ab; border-radius: 6px; padding: 12px 16px; margin: 12px 0; background: #fffdf6; }
+  .step { border: 1px solid #c9c2ab; border-radius: 10px; padding: 12px 16px; margin: 12px 0; background: #fffdf6; }
   .step h3 { margin-top: 0; }
   .step-value { font-weight: 600; }
   .bibliography { font-size: 0.95rem; }
+  .figure img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+  .fig-diagram img { width: 100%; max-width: 760px; margin: 0 auto; }
+  .fig-credit { font-size: 0.85rem; color: #5a6258; margin-top: 4px; }
+  .nurse-row { display: flex; gap: 20px; align-items: flex-start; margin: 16px 0; }
+  .nurse-row figure { flex: 0 0 300px; margin: 0; }
+  .nurse-row .nurse-note { flex: 1 1 auto; margin: 0; }
+  .video-embed { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 10px; background: #26302b; margin: 16px 0; }
+  .video-embed iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+  .transcript { max-height: 480px; overflow-y: auto; white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 0.92rem; line-height: 1.6; background: #fffdf6; border: 1px solid #c9c2ab; border-radius: 10px; padding: 16px; }
   .bibliography li { margin: 8px 0; }
   @media (max-width: 700px) {
     .layout { display: block; }
     aside.sidebar { position: static; width: auto; height: auto; border-right: none; border-bottom: 1px solid #c9c2ab; }
     main { padding: 0 16px 48px 16px; }
-    header.page-head { padding: 16px 16px 8px 16px; }
+    .hero { padding: 28px 16px 24px 16px; }
+    .hero h1 { font-size: 1.9rem; }
+    .hero-question { font-size: 1.15rem; }
+    .hero-stat { flex: 1 1 100%; min-width: 0; }
+    header.page-head .attribution { padding: 12px 16px; }
+    .nurse-row { display: block; }
+    .nurse-row figure { margin-bottom: 12px; }
     nav.tabs { position: static; overflow-x: auto; flex-wrap: nowrap; }
     .figure .plot { height: 320px; }
   }
@@ -105,8 +156,18 @@
 </head>
 <body>
 <header class="page-head">
-  <h1>Counting Drops from an IV Drip</h1>
-  <p>Why the same drop count delivers different volumes for different liquids: a Tate&rsquo;s law drop-size simulator and a Hagen&ndash;Poiseuille flow calculator.</p>
+  <div class="hero" id="hero">
+    <p class="hero-eyebrow">An interactive science exhibit</p>
+    <h1>Counting Drops from an IV Drip</h1>
+    <p class="hero-question">Why the same drop count delivers different volumes for different liquids.</p>
+    <p class="hero-sub">A Tate&rsquo;s law drop-size simulator and a Hagen&ndash;Poiseuille flow calculator, computed live in Python.</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="hero-stat-value">100%</div><div class="hero-stat-label">of the intended volume delivered when the liquid is water</div></div>
+      <div class="hero-stat"><div class="hero-stat-value">about 51%</div><div class="hero-stat-label">of the intended volume delivered when the liquid is lipid emulsion 20%</div></div>
+    </div>
+    <p class="hero-note">Both figures at 20 &deg;C, a 20 drops/mL set, and an ordered rate of 100 mL/h, counting the printed number of drops.</p>
+    <p class="hero-cta"><a href="#tab-app" data-tab-link="tab-app">Open the simulator</a></p>
+  </div>
   <p class="attribution">Undergraduate fluid mechanics course project, 2026. Group of three: Alyssa Cleland, Layla Kerns, Kyra Cummings. Plan and first simulator built with Claude; independent critique and this site built with Muse. Teaching demonstration, not a dosing tool.</p>
 </header>
 <div class="layout">
@@ -168,7 +229,7 @@
 <main>
 <nav class="tabs" aria-label="Sections">
   <button data-tab="tab-start" aria-selected="true">Start here</button>
-  <button data-tab="tab-app" aria-selected="false">App</button>
+  <button data-tab="tab-app" aria-selected="false">Simulator</button>
   <button data-tab="tab-theory" aria-selected="false">Theory</button>
   <button data-tab="tab-python" aria-selected="false">Python</button>
   <button data-tab="tab-comparison" aria-selected="false">Comparison</button>
@@ -176,12 +237,19 @@
   <button data-tab="tab-readers" aria-selected="false">For Python readers</button>
   <button data-tab="tab-sources" aria-selected="false">Sources</button>
   <button data-tab="tab-tests" aria-selected="false">Tests</button>
+  <button data-tab="tab-video" aria-selected="false">Video</button>
 </nav>
 
 <section class="tabpanel active" id="tab-start" aria-label="Start here">
   <h2 id="start-heading">What is an IV drop?</h2>
   <details class="toc" id="start-toc"><summary>Contents</summary><ul></ul></details>
-  <p>An intravenous drip, usually called an IV drip, delivers fluid into a vein, a blood vessel that carries blood back toward the heart, one drop at a time. This page explains the parts of a drip in plain words. The simulator on the <a href="#tab-app" data-tab-link="tab-app">App</a> tab lets the reader change the liquid, the temperature, and the ordered rate and watch the drop count change.</p>
+  <p>An intravenous drip, usually called an IV drip, delivers fluid into a vein, a blood vessel that carries blood back toward the heart, one drop at a time. This page explains the parts of a drip in plain words. The simulator on the <a href="#tab-app" data-tab-link="tab-app">Simulator</a> tab lets the reader change the liquid, the temperature, and the ordered rate and watch the drop count change.</p>
+  <h2 id="start-path">The path of IV fluid</h2>
+  <figure class="figure fig-diagram" id="fig-path">
+    <img src="@@IMG_DIAGRAM@@" alt="Diagram of the path of IV fluid: a sterile bag with a medication port, tubing leading to a drip chamber, a roller clamp on the tubing, and an IV catheter inserted into a forearm, delivering fluid to the bloodstream." width="1536" height="1154">
+    <figcaption>Fig. 1 | Fluid flows from the sterile bag through the drip chamber and the roller clamp to the IV catheter and into the bloodstream.</figcaption>
+    <p class="fig-credit">Diagram: RevIVe Mobile IV Therapy (www.revivemobileivs.com).</p>
+  </figure>
   <h2 id="start-bag">What an IV bag is</h2>
   <p>An IV bag is a sterile, sealed bag of fluid. Sterile means free of germs. The bag hangs from a stand above the patient, and gravity pulls the fluid down through a length of tubing and into a vein through a thin tube called a catheter. A roller clamp on the tubing squeezes the tube to slow or stop the flow. A drip chamber, a small transparent cylinder in the tubing below the bag, is where the drops form and fall, so they can be counted by eye.</p>
   <h2 id="start-liquids">What goes into it</h2>
@@ -200,10 +268,16 @@
   <h2 id="start-temperature">Temperature</h2>
   <p>Warmer liquid has lower surface tension, so a drop breaks away sooner and is smaller, and more drops fit in a millilitre. Colder liquid has higher surface tension, so drops are bigger and fewer fit in a millilitre. Counting the printed number therefore delivers less when the liquid is warm and more when it is cold. For water at an ordered rate of 100 mL/h with a 20 drops/mL set, the counted drops deliver 104% of the intended volume at 0 &deg;C, 100% at 20 &deg;C, and 96% at 40 &deg;C: a cold bag over-delivers by about 4% and a warm bag under-delivers by about 4%. The temperature model behind these numbers is on the <a href="#theory-temp" data-tab-link="tab-theory">Theory</a> tab.</p>
   <h2 id="start-nurse">A note for the nurse</h2>
-  <div class="nurse-note"><p>This site was made with the nurse at the bedside in mind &mdash; the person counting drops by eye, often at night, for a patient depending on that count being right. The numbers here are a teaching model, not a dosing tool. The care behind the count is the point.</p></div>
+  <div class="nurse-row">
+    <figure class="figure nurse-figure" id="fig-nurse">
+      <img src="@@IMG_NURSE@@" alt="A nurse in scrubs adjusting the drip chamber of an IV line while a patient sits behind her." width="409" height="273">
+      <figcaption>Fig. 2 | A nurse adjusting an IV drip at the bedside.</figcaption>
+    </figure>
+    <div class="nurse-note"><p>This site was made with the nurse at the bedside in mind &mdash; the person counting drops by eye, often at night, for a patient depending on that count being right. The numbers here are a teaching model, not a dosing tool. The care behind the count is the point.</p></div>
+  </div>
 </section>
 
-<section class="tabpanel" id="tab-app" aria-label="App">
+<section class="tabpanel" id="tab-app" aria-label="Simulator">
   <h2 id="app-drop-size">Drop-size simulator</h2>
   <p>A drop falls when its weight equals the surface tension force around the tip. The tip radius is calibrated so that water at 20 &deg;C gives exactly the printed drop factor. Change the liquid, drop factor, temperature, or ordered rate in the sidebar; every number below is computed in Python.</p>
   <div class="metrics">
@@ -217,7 +291,7 @@
   <h3 id="app-visual">Watch the drops</h3>
   <p>The drops below fall at the rate the model computes from the sidebar inputs. Above about 300 drops/min the flow is a continuous stream, not countable drops.</p>
   <div class="visual" id="visual-panel" data-visual-mode="loading">
-    <svg id="visual-svg" viewBox="0 0 320 400" width="320" height="400" role="img" aria-label="Drawing of an IV bag, tubing, and drip chamber with drops falling">
+    <svg id="visual-svg" viewBox="0 0 320 400" width="420" height="525" role="img" aria-label="Drawing of an IV bag, tubing, and drip chamber with drops falling">
       <line x1="160" y1="8" x2="160" y2="22" stroke="#33512f" stroke-width="3"/>
       <rect x="112" y="22" width="96" height="104" rx="12" fill="#fffdf6" stroke="#33512f" stroke-width="2"/>
       <rect x="120" y="58" width="80" height="60" rx="6" fill="#7fae8a"/>
@@ -242,7 +316,7 @@
     <tbody><tr><td colspan="5">Python is loading&hellip;</td></tr></tbody>
   </table></div>
   <div class="figure"><div class="plot" id="fig-tate"></div>
-  <figcaption>Fig. 1 | Drops per millilitre rise as the temperature rises, because surface tension falls with temperature; blood, plasma, and lipid emulsion stay well above water at every temperature.</figcaption></div>
+  <figcaption>Fig. 3 | Drops per millilitre rise as the temperature rises, because surface tension falls with temperature; blood, plasma, and lipid emulsion stay well above water at every temperature.</figcaption></div>
   <h2 id="app-flow">Flow calculator</h2>
   <p>The Hagen&ndash;Poiseuille flow rate through the catheter, the giving-set tubing, and the roller clamp as resistances in series. The drop rate below is the link between the two models: drops per minute equals the flow rate multiplied by the drops per millilitre at the drop factor and temperature set in the drop-size panel.</p>
   <div class="metrics">
@@ -253,7 +327,7 @@
     <div class="metric"><div class="metric-value" id="m-flow-rx">&mdash;</div><div class="metric-label">Prescription mode: estimated clamp closure</div></div>
   </div>
   <div class="figure"><div class="plot" id="fig-flow"></div>
-  <figcaption>Fig. 2 | Wide-open flow against catheter gauge at a bag height of 1.0 m, saline, on a logarithmic scale, with the manufacturer gravity-flow values. The model overpredicts the wide-open flow by a factor of 1.6 to 2.6.</figcaption></div>
+  <figcaption>Fig. 4 | Wide-open flow against catheter gauge at a bag height of 1.0 m, saline, on a logarithmic scale, with the manufacturer gravity-flow values. The model overpredicts the wide-open flow by a factor of 1.6 to 2.6.</figcaption></div>
   <div class="assumptions">
     <h3 id="app-assumptions">Assumptions</h3>
     <ul>
@@ -484,6 +558,18 @@ uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip; prin
     <tbody><tr><td colspan="7">Python is loading&hellip;</td></tr></tbody>
   </table></div>
 </section>
+
+<section class="tabpanel" id="tab-video" aria-label="Video">
+  <h2 id="video-heading">Video</h2>
+  <details class="toc" id="video-toc"><summary>Contents</summary><ul></ul></details>
+  <h2 id="video-presentation">Presentation video</h2>
+  <p>The presentation video for this project, published on YouTube by Alyssa Cleland: &ldquo;AI project video&rdquo;, 20 minutes 11 seconds, unlisted.</p>
+  <div class="video-embed"><iframe id="video-embed-frame" src="https://www.youtube.com/embed/c1WB5fzsiFQ" title="AI project video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+  <p><a href="https://www.youtube.com/watch?v=c1WB5fzsiFQ">Watch on YouTube</a></p>
+  <h2 id="video-transcript-heading">Verbatim YouTube auto-generated transcript</h2>
+  <p>The transcript below is the auto-generated caption text YouTube produced for the video, reproduced exactly as shown, with timestamps. The transcript has no caption segments between 3:28 and 4:18, or between 17:09 and 17:20.</p>
+  <pre class="transcript" id="video-transcript">@@VIDEO_TRANSCRIPT@@</pre>
+</section>
 </main>
 </div>
 
@@ -505,7 +591,7 @@ uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip; prin
     return (v >= 0 ? "+" : "") + v.toFixed(digits);
   }
 
-  var TAB_IDS = ["tab-start", "tab-app", "tab-theory", "tab-python", "tab-comparison", "tab-performance", "tab-readers", "tab-sources", "tab-tests"];
+  var TAB_IDS = ["tab-start", "tab-app", "tab-theory", "tab-python", "tab-comparison", "tab-performance", "tab-readers", "tab-sources", "tab-tests", "tab-video"];
   var pyodide = null;
   var pyReady = false;
   var lastTateFig = null;
@@ -686,7 +772,7 @@ uv run python -c "import sys; sys.path.insert(0, 'python'); import iv_drip; prin
   function renderFigures() {
     // A figure rendered while its tab is hidden measures a zero-width
     // container and falls back to Plotly's 700 px default, which overflows
-    // a phone screen; render only while the App tab is visible. The data
+    // a phone screen; render only while the Simulator tab is visible. The data
     // is kept in lastTateFig/lastFlowFig and rendered when the tab opens.
     if (!$("tab-app").classList.contains("active")) { return; }
     if (!lastTateFig || !lastFlowFig || typeof Plotly === "undefined") { return; }

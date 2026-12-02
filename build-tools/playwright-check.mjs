@@ -3,8 +3,10 @@
 // Serves dist/ on localhost, loads the standalone page in Chromium, and
 // checks: no console errors, every tab renders, live Python works (metric
 // cards, self-test, figures), the Start here intro tab is the landing tab,
-// the visual drop simulator animates at the computed rate and shows a
-// stream at high rates, no horizontal scroll at 390 px, the
+// the hero and the Simulator tab label, the two Start here images with
+// their captions, the Video tab with the YouTube embed and the verbatim
+// transcript, the visual drop simulator animates at the computed rate and
+// shows a stream at high rates, no horizontal scroll at 390 px, the
 // ?selftest mode, and the title block and Contents sidebar (links switch
 // tabs and set the address fragment, the section in view is highlighted,
 // opening with a fragment displays that panel, Contents is open on
@@ -105,6 +107,23 @@ function check(name, ok, detail) {
 const server = await serve();
 const port = server.address().port;
 const base = `http://127.0.0.1:${port}/iv-drip/iv-drip-standalone.html`;
+
+// Console errors from the YouTube embed are network-fixture noise, not
+// page defects: headless Chromium cannot reach youtube.com through this
+// VM's egress proxy, so the iframe's failed load is expected here. The
+// embed URL itself is verified separately.
+function isYouTubeNoise(msg) {
+  const text = msg.text();
+  const loc = msg.location();
+  const url = (loc && loc.url) || "";
+  return (
+    text.includes("youtube.com") ||
+    text.includes("youtu.be") ||
+    url.includes("youtube.com") ||
+    url.includes("youtu.be") ||
+    /ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED/.test(text)
+  );
+}
 let browser;
 try {
   browser = await chromium.launch({ executablePath: CHROME, headless: true });
@@ -115,7 +134,7 @@ try {
   const desktop = await desktopCtx.newPage();
   const consoleErrors = [];
   desktop.on("console", (msg) => {
-    if (msg.type() === "error") consoleErrors.push(msg.text());
+    if (msg.type() === "error" && !isYouTubeNoise(msg)) consoleErrors.push(msg.text());
   });
   desktop.on("pageerror", (err) => consoleErrors.push("pageerror: " + err.message));
   await desktop.goto(base, { waitUntil: "domcontentloaded" });
@@ -156,7 +175,7 @@ try {
   check("desktop: manufacturer validation table has 6 rows", mfrRows === 6, String(mfrRows));
 
   // Every tab renders.
-  const tabs = ["tab-start", "tab-app", "tab-theory", "tab-python", "tab-comparison", "tab-performance", "tab-readers", "tab-sources", "tab-tests"];
+  const tabs = ["tab-start", "tab-app", "tab-theory", "tab-python", "tab-comparison", "tab-performance", "tab-readers", "tab-sources", "tab-tests", "tab-video"];
   for (const tab of tabs) {
     await desktop.click(`nav.tabs button[data-tab="${tab}"]`);
     await desktop.waitForTimeout(300);
@@ -258,8 +277,8 @@ try {
   const contentsOpen = await desktop.$eval("#site-contents", (el) => el.open);
   check("desktop: Contents block is open", contentsOpen);
   const contentsTabLinks = await desktop.$$eval("#site-contents > ul > li > a", (links) => links.map((a) => a.getAttribute("href")));
-  check("desktop: Contents lists all 9 tabs", contentsTabLinks.length === 9, contentsTabLinks.join(","));
-  for (const href of ["#theory-tate", "#app-flow", "#tests-manufacturer", "#python-step-3"]) {
+  check("desktop: Contents lists all 10 tabs", contentsTabLinks.length === 10, contentsTabLinks.join(","));
+  for (const href of ["#theory-tate", "#app-flow", "#tests-manufacturer", "#python-step-3", "#start-path", "#video-presentation", "#video-transcript-heading"]) {
     const present = (await desktop.$(`#site-contents a[href="${href}"]`)) !== null;
     check("desktop: Contents links " + href, present);
   }
@@ -279,6 +298,36 @@ try {
   await desktop.waitForTimeout(300);
   const testsActive = await desktop.$eval("#tab-tests", (el) => el.classList.contains("active"));
   check("desktop: Contents tab link opens the Tests tab", testsActive);
+  // A Contents section link opens the Video tab.
+  await desktop.click('#site-contents a[href="#video-presentation"]');
+  await desktop.waitForTimeout(300);
+  const videoActiveViaContents = await desktop.$eval("#tab-video", (el) => el.classList.contains("active"));
+  check("desktop: Contents link opens the Video tab", videoActiveViaContents);
+  // Hero and Simulator label (redesign).
+  const heroVisible = await desktop.$eval("#hero", (el) => el.offsetParent !== null);
+  check("desktop: hero present on the landing view", heroVisible);
+  const heroTitle = (await desktop.textContent("#hero h1")).trim();
+  check("desktop: hero title", heroTitle === "Counting Drops from an IV Drip", heroTitle);
+  const heroStats = (await desktop.textContent("#hero .hero-stats")).trim();
+  check("desktop: hero headline numbers", heroStats.includes("100%") && heroStats.includes("about 51%"), heroStats.slice(0, 120));
+  const simLabel = (await desktop.textContent('nav.tabs button[data-tab="tab-app"]')).trim();
+  check("desktop: App tab relabelled Simulator", simLabel === "Simulator", simLabel);
+  // Images on Start here.
+  const diagramOk = await desktop.$eval("#fig-path img", (el) => el.complete && el.naturalWidth > 0);
+  check("desktop: path diagram renders", diagramOk);
+  const diagramCaption = (await desktop.textContent("#fig-path figcaption")).trim();
+  check("desktop: diagram caption is Fig. 1", diagramCaption.startsWith("Fig. 1 |"), diagramCaption.slice(0, 60));
+  const diagramCredit = (await desktop.textContent("#fig-path .fig-credit")).trim();
+  check("desktop: diagram credits RevIVe", diagramCredit === "Diagram: RevIVe Mobile IV Therapy (www.revivemobileivs.com).", diagramCredit);
+  const nurseOk = await desktop.$eval("#fig-nurse img", (el) => el.complete && el.naturalWidth > 0);
+  check("desktop: nurse photo renders", nurseOk);
+  const nurseCaption = (await desktop.textContent("#fig-nurse figcaption")).trim();
+  check("desktop: nurse caption is Fig. 2", nurseCaption.startsWith("Fig. 2 |"), nurseCaption.slice(0, 60));
+  // Figure renumbering on the Simulator tab.
+  const tateCaption = (await desktop.textContent("#fig-tate + figcaption")).trim();
+  check("desktop: Tate figure is Fig. 3", tateCaption.startsWith("Fig. 3 |"), tateCaption.slice(0, 60));
+  const flowCaption = (await desktop.textContent("#fig-flow + figcaption")).trim();
+  check("desktop: flow figure is Fig. 4", flowCaption.startsWith("Fig. 4 |"), flowCaption.slice(0, 60));
   await desktop.click('nav.tabs button[data-tab="tab-app"]');
   await desktop.waitForTimeout(300);
   await desktop.evaluate(() => { const s = document.querySelector("aside.sidebar"); s.scrollTop = s.scrollHeight; });
@@ -290,6 +339,22 @@ try {
   await desktop.click('nav.tabs button[data-tab="tab-python"]');
   await desktop.waitForTimeout(500);
   await desktop.screenshot({ path: path.join(shotsDir, "desktop-python.png"), fullPage: false });
+  // Video tab: YouTube embed and verbatim transcript.
+  await desktop.click('nav.tabs button[data-tab="tab-video"]');
+  await desktop.waitForTimeout(500);
+  const videoActive = await desktop.$eval("#tab-video", (el) => el.classList.contains("active"));
+  check("desktop: Video tab renders", videoActive);
+  const iframeSrc = await desktop.$eval("#video-embed-frame", (el) => el.getAttribute("src"));
+  check("desktop: YouTube iframe embed", iframeSrc === "https://www.youtube.com/embed/c1WB5fzsiFQ", iframeSrc);
+  const ytLink = await desktop.$eval('#tab-video a[href="https://www.youtube.com/watch?v=c1WB5fzsiFQ"]', (el) => el.getAttribute("href"));
+  check("desktop: Watch on YouTube link", ytLink === "https://www.youtube.com/watch?v=c1WB5fzsiFQ", ytLink);
+  const transcript = await desktop.textContent("#video-transcript");
+  check("desktop: transcript first line verbatim", transcript.includes("0:01 — Hello everyone. This is our AI project on counting drops from an IV drip. We're going to be looking at a couple"), transcript.slice(0, 80));
+  check("desktop: transcript last line verbatim", transcript.includes("20:05 — you for watching our AI drop project."), transcript.slice(-80));
+  check("desktop: transcript keeps the caption wording", transcript.includes("Higgins brown"), "Higgins brown present: " + transcript.includes("Higgins brown"));
+  check("desktop: transcript shows the silent gaps", transcript.includes("3:28") && transcript.includes("4:18") && transcript.includes("17:09") && transcript.includes("17:20"), "");
+  await desktop.screenshot({ path: path.join(shotsDir, "desktop-video.png"), fullPage: false });
+  check("desktop: no console errors after opening the Video tab", consoleErrors.length === 0, consoleErrors.slice(0, 3).join(" | "));
   await desktop.close();
   await desktopCtx.close();
 
@@ -322,7 +387,7 @@ try {
   const mobile = await mobileCtx.newPage();
   const mobileErrors = [];
   mobile.on("console", (msg) => {
-    if (msg.type() === "error") mobileErrors.push(msg.text());
+    if (msg.type() === "error" && !isYouTubeNoise(msg)) mobileErrors.push(msg.text());
   });
   mobile.on("pageerror", (err) => mobileErrors.push("pageerror: " + err.message));
   await mobile.goto(base, { waitUntil: "domcontentloaded" });
@@ -353,6 +418,14 @@ try {
   const mobileScrollOpen = await mobile.evaluate(() => document.documentElement.scrollWidth);
   check("mobile: no horizontal scroll with Contents open", mobileScrollOpen <= 391, "scrollWidth=" + mobileScrollOpen);
   await mobile.screenshot({ path: path.join(shotsDir, "mobile-contents.png"), fullPage: false });
+  await mobile.click('nav.tabs button[data-tab="tab-video"]');
+  await mobile.waitForTimeout(500);
+  const mobileVideoActive = await mobile.$eval("#tab-video", (el) => el.classList.contains("active"));
+  check("mobile: Video tab renders", mobileVideoActive);
+  const mobileScrollVideo = await mobile.evaluate(() => document.documentElement.scrollWidth);
+  check("mobile: no horizontal scroll on the Video tab", mobileScrollVideo <= 391, "scrollWidth=" + mobileScrollVideo);
+  await mobile.screenshot({ path: path.join(shotsDir, "mobile-video.png"), fullPage: false });
+  check("mobile: no console errors after opening the Video tab", mobileErrors.length === 0, mobileErrors.slice(0, 3).join(" | "));
   await mobile.close();
   await mobileCtx.close();
 } finally {

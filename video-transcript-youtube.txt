@@ -1,0 +1,156 @@
+Verbatim YouTube auto-generated transcript
+Video: "AI project video" by Alyssa Cleland
+URL: https://www.youtube.com/watch?v=c1WB5fzsiFQ
+Duration: 20:11. Visibility: Unlisted. Published: 2026-12-01.
+Fetched 2026-12-01 23:43 EST from YouTube's "Show transcript" panel.
+Note: the transcript panel lists no caption segments between 3:28 and 4:18, or between 17:09 and 17:20.
+The text below is reproduced exactly as YouTube's auto-captions show it, including caption errors; do not edit it.
+
+0:01 — Hello everyone. This is our AI project on counting drops from an IV drip. We're going to be looking at a couple
+0:09 — different questions with um fluid mechanics and comparing it to a real world example and we're going to use AI
+0:18 — with our website that we created to kind of show all these and tie them together.
+0:24 — So first off, first question is first statement I'm going to say is a nurse
+0:31 — counts 33 drops in a minute on a 20 drop
+0:37 — per milliliter set for a order of two no 100 milliliters per hour.
+0:45 — How much liquid did the patient actually get?
+0:49 — When it's water, it is about it is 100 milliliters. For lipid emulsion,
+0:56 — that is counted exactly the same way and that's around close to only 50.
+1:03 — Same set, same count, about half the volume.
+1:08 — This project is called counting drops from an IV drip. And we're going to be using models and exploring different things to explain the question.
+1:19 — um that is hidden in the number printed on the tubing of an IV drop bag.
+1:26 — Um a drop factor of 20 drops per milliliter when written it will be written on the bag as 20 gtt per milliliter and it's measured with water.
+1:38 — It is prop it is the property of water on one tip not the proper property of every liquid. And this kind of shows
+1:47 — what happens when liquid is not water because people don't only have water being dropped into their IV bag. You
+1:57 — have sa saline, um different things, a salt mixture like
+2:04 — water is not the only thing we'll be putting into this bag. So this is the site.
+2:12 — Um, so that was kind of explaining what's printing on the tubing, but this is the site we have. I will go to it in
+2:21 — a minute to show you, but the controls will be on this left side. And everything recalculates as soon as the controls are moved on the right side.
+2:32 — The drop size simulator takes a liquid, the drop factor, temperature, order rate,
+2:40 — and returns the drop volume, the drops per minute, the count. We have it calibrated to 15 seconds, and the volume
+2:48 — delivered if you count by the printed factor. And so this visual simulator kind of draws the drops falling at the
+2:57 — computed rate and above about 300 drops per minute is what we have it set to merged into a stream. And that's the
+3:06 — point where counting stops making sense because you a nurse can't sit here and count drops all day. It has 10 to 15 patients on a floor.
+3:18 — How many IV bags a patient goes through a day. There's not enough time to be saying they're counting. So, we have these wonderful machines to help us with all this.
+3:28 — I am going to go to the next page. inch.
+4:18 — So looking back at our demo that we have built, I'm going to go to the website.
+4:27 — And so you can see we can change the water
+4:34 — temperature to decrease and our drops per minute goes down to 32.9.
+4:42 — Our radius is going to stay the same, but the volume is going to decrease.
+4:47 — Um, the ordered rate, you can increase that all the way up and your drops per minute changes by a lot. You can change
+4:57 — the catheter gauge to 24 and that changes as well. Change the temperature and it will increase or
+5:05 — decrease. So you can kind of play around with the simulator to see what fluids and catheters the temperature the
+5:12 — different we have all these different liquids in here as well that you can see
+5:19 — and change to get saline. your saline drops from it is going to change compared to your water water at the same
+5:26 — temperature. It's not going to be the same. You can also watch the how fast the drips fall. It says one drop every8
+5:35 — seconds at 72.9 drops a minute. This is for your 009% saline. If we switched
+5:43 — that that to lipid emulsion 20%, it's one drop every 4 seconds at 141.6 6
+5:51 — drops per minute and you can see it is dropping a lot faster.
+5:57 — So with that we are going back to our slides um to present
+6:06 — um click okay there we go don't know what's happening
+6:14 — there um so it is a virtual simulator and you can compare the water that we
+6:22 — talked about already so I kind of went over what this slide does with this simulator simulator already.
+6:29 — Um, so we do have two simulators on it.
+6:32 — The slide drop and the presentation. The drop size simulator, it picks a fluid drop factor. It works out your drop
+6:41 — size, how fast the drops fall, how much you deliver if you count by the printed factor. And then we also have our flow
+6:49 — calculator. So, you're going to pick the catheter, a fluid, the bag height, and this kind of works backwards from an ordered rate to the clamp setting. So,
+6:58 — if you go on our website, it walks you how to do all of this. You don't need to be a high advanced engineering because
+7:07 — most people who are using our website are going to be nurses who haven't taken these fluid mechanics classes or a
+7:14 — computer science class. So, we want our website to be just as useful as possible
+7:21 — and kind of the rest of our website does that. It explains the theories um in case you are curious to know what we
+7:29 — used, the comparisons of all the seven liquids side by side and different graphs. And then I also explained my
+7:37 — code if you really wanted to get deep into it and the test that we used to create our site. So that's kind of what
+7:44 — our website does at a whole looking at all of that.
+7:50 — Um, so kind of looking back, AI did help create our slides. We really wanted it
+7:57 — to have a human aspect though, working with people, nurses, nurses have a background of being empathetic and
+8:07 — wanting to help people. And so we wanted our website to be able to do that, too.
+8:11 — So, we worked with AI. Um, we started with Claude and then we kind of used that to and we had that be critiqued by
+8:20 — Muse and then we kind of built and compare them together. And so I hand checked that the water had to be 33
+8:29 — drops per minute and the plasma needed to be 46.
+8:33 — Um, so with that, the kind of plan came from Claude. Um, but we used Muse and
+8:41 — Muse kind of showed us that it caught an unrealistic flow. So, we had to change that in there. And you I was googling um
+8:51 — a lot of research into the different liquids that are go into an IV drop, how what is the rate usually, why, how fast
+8:59 — is it, what is the density behind it, stuff like that. Um, really looked into it. So, I was kind of feeding that into
+9:07 — Muse and Claude to have it compare the information with each other.
+9:16 — But yes, um so another thing we fixed was tubing as a series resistance.
+9:26 — Yes, resistance. Um and so we use a laminer guard and a prec a precription
+9:33 — mode to do these. I'm sorry. Um, against those tables, the model over predict
+9:39 — wide open flow by 1
+9:45 — six to 2.6 times 14 gauge computes 400.
+9:56 — Um, so it just was all math. Um, and po and since posy pos is an upper bound, we
+10:03 — kind of had to compare and do some math that we learned in class.
+10:10 — Tate's law. Tate's law. Whoop. All right. So, we used Tate's law. We also had to pull surface tension into it. And
+10:18 — so, a drop falls when its weight wins a tug of war. So surface tension gamma
+10:25 — pulls upward around the rim and the gravity pulls down on the dra mass. So the multiplied by your gravity
+10:35 — and the balance is Tate's law which is your 2 pi r * gamma multiplied by your f. And so the F
+10:43 — factor that is the Higgins brown factor and this is correct for the neck of the
+10:51 — liquid left of the tip of that runs out from like 6
+10:59 — to 1. So the drop volume is proportional to tip radius and surface tension and it's inversely proportional to your density.
+11:09 — So that's very important. Um with this the liquid with lower surface tension lets go sooner and forms a smaller drop
+11:18 — and with that the a denser liquid packs the same weight into the lesser volume.
+11:24 — So smaller drops means more drops per milliliter obviously which is on the printed factor of the IV bag and that's
+11:33 — set with water which does not allow for okay so how it works
+11:40 — the second the second calculator answers the other half which is how fast liquid gets through the line. Um so looking at
+11:50 — this the line is driving pressure coming from the bag height and so this is our
+11:57 — density multiplied by density row multiplied by your gravity times the height minus your venus back pressure
+12:06 — which is about oh 7 mm of mercury. So
+12:13 — your flow rate Q follows the Hagen poise relationship and this is proportional
+12:20 — to the pressure difference pressure. Yeah, it's proportional to the pressure difference and the radius to
+12:28 — the fourth power. So I can show
+12:34 — on our website where we have all this math.
+12:39 — So, here's a lot of the information if you really wanted to get into heavy math. But down here,
+12:46 — we have our volumetric flow rate and it is equal to this right here.
+12:55 — And it kind of just shows how we did the math. That is not what I want. Here we go.
+13:06 — Present from where I'm at. Nope. Okay.
+13:09 — So, this is okay. I need to make sure I'm still filming.
+13:18 — Anyways, so that's with that. And then
+13:26 — with this being said, we have the catheter, the clamp, and the tubing are three
+13:34 — resistance in the series. So the resistance add up.
+13:39 — The fourth power is the number to remember. It's half the radius and the resistance time 16.
+13:55 — So on a screen the 20 gauge catheter with a bag at 0.8 8 m wide open gives
+14:05 — about 6,000 I have written down 82 82 millit per hour with a rounds number near 2,689.
+14:18 — So we're using this all of it is computed in Python live on the page. We did not leave out any steps. It is a lot
+14:26 — of heavy math that we don't expect anyone to be just to do.
+14:34 — Um, so there was a lot of numbers going on and we just want to make sure like it is not overwhelming.
+14:44 — Um, so what do the numbers exactly mean?
+14:48 — Back on the simulator, the water is our default.
+14:52 — So the tip radius is are kind of the average radius of any tip is 1.586 mm.
+15:00 — this isn't going to change. Um, if the liquid changes, the temperature changes, stuff like that, that will always be the
+15:08 — same. It's never measured. The model then works backwards. So, water gives exactly the printed factor. So, kind of
+15:16 — looking at that one drop is not not 0.5 milliliters
+15:24 — and this is 20 drops that make a milliliter. So that gets your number of 33.3
+15:32 — drops per minute. And then we have eight drops per 8.3 drops in 15 seconds is the
+15:40 — bedside check that is the standard for a hospital.
+15:45 — Um, and so that kind of gives a 100% delivery means what you counted for is what you gave. Like that's the number on
+15:52 — if you really wanted to sit there in your time that is you would count that same amount of drops without if you didn't blink. If you had a computer
+16:01 — sitting there watching and scanning every drop that counted, that is how you get those numbers.
+16:09 — Um and so you can change obviously the plasma it will be a different number the
+16:16 — flow numbers looking at the different gauge catheters. So if you go back to our
+16:24 — thing you can change the catheter the fluid the bag height the clamp. So that's kind of the flow. So that is the second calculator right there. And then the upside is the drop size simulator.
+16:37 — Um, so that kind of shows that as well.
+16:43 — Um, but looking back on what we learned throughout this project, it was really
+16:50 — cool to kind of do something that was more on a non-engineering side of
+16:58 — things. Not full engineering, but more on a personal connection level. Um, but
+17:04 — one thing I did learn is the drop that a drop is a force balance.
+17:09 — And so looking at that,
+17:20 — it's like it's more than what we think it is. And then the print a printed number can hide an assumption. So on the
+17:28 — bag it says the 20 GTT per milliliter, but then there's so much that goes behind it. And when
+17:36 — another thing I learned about AI is that the output needs checking, especially like just the first plan wide open. We
+17:44 — were 2.5 time 2.5 to 10 times higher than the manufacturing table. And it
+17:51 — just kind of shows like turbulent. So that equation didn't apply and we had to like you can use AI but without your
+17:58 — brain in there as well it might not be totally correct because AI might not know all your thoughts that are playing into that. So you really have to make
+18:07 — sure you're not just blindly throwing stuff into AI but the limits do matter. I will say we
+18:15 — learned that blood is treated as Newtonian which is an approximization.
+18:21 — Real blood thins as it flows faster. So this the site holds a a viscosity fixed
+18:29 — with temperature and we are ignoring minor losses and using a one fixed bag.
+18:36 — So kind of that just like shows like what the printed number can hide.
+18:43 — Um looking at like next steps that we would want to pursue in the future. um viscosity and flow rate effects. The
+18:52 — bond number um one number comparing gravity with surface tension would be very interesting and within a infusion pump
+19:01 — design. So some hospitals have a pump that um pumps water, IV, saline into
+19:10 — you. So kind of moving to a pump side of things instead of the drop bag would be really cool. and then
+19:19 — um the drop counting problem would disappear with that in the pump. And so this kind of just proves that our site
+19:27 — is an educational model and is not a dozing tool and we kind of make sure to emphasize that in our project. Um if you
+19:36 — go to our start, we have a note for the nurse that says this site was made with the nurse at the bedside in mind. The
+19:44 — person counting drops by the eye often at night for a patient depending on the count being right. The numbers here are
+19:51 — a teaching model, not a dozing tool. The care behind the count is at the point.
+19:57 — And that's just kind of really what we wanted to make an emphasis emphasis on in this project with the BNI. So, thank
+20:05 — you for watching our AI drop project.

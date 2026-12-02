@@ -9,7 +9,8 @@ Steps, in order (any failure stops the build with an explicit message):
 2. Verify the display wrapper against the reference implementation.
 3. Render KaTeX math in the template at build time (node + katex).
 4. Substitute placeholders: Plotly, the reference, the wrapper, the test
-   summary. No placeholder may remain.
+   summary, the embedded fonts, the embedded images, and the video
+   transcript. No placeholder may remain.
 5. Extract the embedded Python from the built page and parse it.
 6. Verify citations: every in-text citation resolves to exactly one
    bibliography entry, and every entry is cited.
@@ -23,11 +24,13 @@ Steps, in order (any failure stops the build with an explicit message):
 """
 
 import ast
+import base64
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from html import escape as html_escape
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -147,6 +150,49 @@ def build_page(pytest_summary):
     wrapper_text = (WEB_DIR / "page-wrapper.py").read_text(encoding="utf-8")
     plotly_text = (WEB_DIR / "assets" / "plotly.min.js").read_text(encoding="utf-8")
 
+    # Embedded fonts (Space Grotesk headings, Inter body) as base64 data
+    # URIs, so the standalone page needs no font download at runtime.
+    fonts = {}
+    for name, path in [
+        ("inter", WEB_DIR / "assets" / "inter.woff2"),
+        ("grotesk", WEB_DIR / "assets" / "space-grotesk.woff2"),
+    ]:
+        if not path.exists():
+            fail("font not found at %s" % path)
+        fonts[name] = base64.b64encode(path.read_bytes()).decode("ascii")
+
+    # Embedded images as base64 data URIs, so the downloaded page still
+    # shows them; the originals live in web/images/ for the record.
+    images = {}
+    for name, path in [
+        ("diagram", WEB_DIR / "images" / "diagram.png"),
+        ("nurse", WEB_DIR / "images" / "nurse.png"),
+    ]:
+        if not path.exists():
+            fail("image not found at %s" % path)
+        images[name] = "data:image/png;base64," + base64.b64encode(
+            path.read_bytes()
+        ).decode("ascii")
+
+    # Verbatim YouTube auto-generated transcript: the source file holds the
+    # transcript exactly as fetched from YouTube's transcript panel, with
+    # a header block above the caption lines. Only the timestamped caption
+    # lines are used, reproduced exactly; the header is dropped.
+    transcript_path = PROJECT_ROOT / "video-transcript-youtube.txt"
+    if not transcript_path.exists():
+        fail("transcript not found at %s" % transcript_path)
+    transcript_lines = transcript_path.read_text(encoding="utf-8").split("\n")
+    try:
+        first = next(
+            i for i, line in enumerate(transcript_lines)
+            if line.startswith("0:01")
+        )
+    except StopIteration:
+        fail("transcript has no caption lines")
+    transcript_text = html_escape(
+        "\n".join(transcript_lines[first:]).strip("\n")
+    )
+
     for name, text in [
         ("reference", reference_text),
         ("wrapper", wrapper_text),
@@ -160,6 +206,11 @@ def build_page(pytest_summary):
         "@@PY_REFERENCE@@": reference_text,
         "@@PY_WRAPPER@@": wrapper_text,
         "@@PYTEST_SUMMARY@@": pytest_summary,
+        "@@FONT_INTER_B64@@": fonts["inter"],
+        "@@FONT_GROTESK_B64@@": fonts["grotesk"],
+        "@@IMG_DIAGRAM@@": images["diagram"],
+        "@@IMG_NURSE@@": images["nurse"],
+        "@@VIDEO_TRANSCRIPT@@": transcript_text,
     }
     for placeholder, text in substitutions.items():
         if placeholder not in html:
