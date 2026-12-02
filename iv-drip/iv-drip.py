@@ -330,6 +330,23 @@ Units are SI throughout: metre, kilogram, second, pascal, newton per metre.
         return FLOW_FLUIDS[fluid]
 
 
+    def fluid_viscosity_mpa_s(fluid):
+        """Viscosity of a flow fluid in mPa s (its tabulated value)."""
+        _rho, mu = _flow_fluid(fluid)
+        return mu * 1.0e3
+
+
+    def _flow_mu_pa_s(fluid, viscosity_mpa_s):
+        """Viscosity in Pa s for a flow calculation: the override in mPa s
+    when given, otherwise the fluid's tabulated value."""
+        if viscosity_mpa_s is None:
+            _rho, mu = _flow_fluid(fluid)
+            return mu
+        if viscosity_mpa_s <= 0.0:
+            raise ValueError("viscosity %.3f mPa s must be positive" % viscosity_mpa_s)
+        return viscosity_mpa_s * 1.0e-3
+
+
     def resistance_pa_s_per_m3(mu_pa_s, length_m, radius_m):
         """Poiseuille resistance of one segment, R = 8 mu L / (pi r^4)."""
         return 8.0 * mu_pa_s * length_m / (math.pi * radius_m ** 4)
@@ -348,18 +365,20 @@ Units are SI throughout: metre, kilogram, second, pascal, newton per metre.
         return resistance_pa_s_per_m3(mu_pa_s, CLAMP_LENGTH_M, radius_m)
 
 
-    def flow_rate_m3_per_s(gauge, fluid, height_m, closure=0.0):
+    def flow_rate_m3_per_s(gauge, fluid, height_m, closure=0.0, viscosity_mpa_s=None):
         """Volume flow rate in m^3/s, from Q = dP / (R_catheter + R_tubing
     + R_clamp), with dP = rho g h - P_venous.
 
     height_m is the vertical distance from the fluid surface in the bag to
-    the cannula tip. Returns 0 when the head does not exceed the venous
-    back-pressure.
+    the cannula tip. viscosity_mpa_s overrides the fluid's viscosity in
+    mPa s; None uses the fluid's tabulated value. Returns 0 when the head
+    does not exceed the venous back-pressure.
     """
         if height_m < 0.0:
             raise ValueError("bag height must not be negative")
         radius_m, length_m = _catheter(gauge)
-        rho, mu = _flow_fluid(fluid)
+        rho, _mu = _flow_fluid(fluid)
+        mu = _flow_mu_pa_s(fluid, viscosity_mpa_s)
         driving_pa = rho * G * height_m - P_VENOUS_PA
         if driving_pa <= 0.0:
             return 0.0
@@ -371,15 +390,16 @@ Units are SI throughout: metre, kilogram, second, pascal, newton per metre.
         return driving_pa / total_r
 
 
-    def flow_rate_ml_per_h(gauge, fluid, height_m, closure=0.0):
+    def flow_rate_ml_per_h(gauge, fluid, height_m, closure=0.0, viscosity_mpa_s=None):
         """Volume flow rate in mL/h."""
-        return flow_rate_m3_per_s(gauge, fluid, height_m, closure) * 3.6e9
+        return flow_rate_m3_per_s(gauge, fluid, height_m, closure, viscosity_mpa_s) * 3.6e9
 
 
-    def reynolds_number(gauge, fluid, flow_m3_per_s):
+    def reynolds_number(gauge, fluid, flow_m3_per_s, viscosity_mpa_s=None):
         """Reynolds number in the catheter: Re = 2 rho Q / (pi r mu)."""
         radius_m, _length_m = _catheter(gauge)
-        rho, mu = _flow_fluid(fluid)
+        rho, _mu = _flow_fluid(fluid)
+        mu = _flow_mu_pa_s(fluid, viscosity_mpa_s)
         return 2.0 * rho * flow_m3_per_s / (math.pi * radius_m * mu)
 
 
@@ -395,18 +415,21 @@ Units are SI throughout: metre, kilogram, second, pascal, newton per metre.
         return bag_volume_ml * 1.0e-6 / flow_m3_per_s / 3600.0
 
 
-    def prescription_closure(gauge, fluid, height_m, target_ml_per_h):
+    def prescription_closure(gauge, fluid, height_m, target_ml_per_h, viscosity_mpa_s=None):
         """Clamp closure that delivers target_ml_per_h, by inverting the
     resistance model.
 
-    Returns (closure, status) with closure in [0, 1) and status one of:
-    "ok", "exceeds wide-open flow" (target above the fully-open flow),
-    "clamp nearly closed" (closure above 0.99).
+    viscosity_mpa_s overrides the fluid's viscosity in mPa s; None uses
+    the fluid's tabulated value. Returns (closure, status) with closure
+    in [0, 1) and status one of: "ok", "exceeds wide-open flow" (target
+    above the fully-open flow), "clamp nearly closed" (closure above
+    0.99).
     """
         if target_ml_per_h <= 0.0:
             raise ValueError("ordered rate must be positive")
         radius_m, length_m = _catheter(gauge)
-        rho, mu = _flow_fluid(fluid)
+        rho, _mu = _flow_fluid(fluid)
+        mu = _flow_mu_pa_s(fluid, viscosity_mpa_s)
         driving_pa = rho * G * height_m - P_VENOUS_PA
         if driving_pa <= 0.0:
             return 0.0, "no flow: head does not exceed venous back-pressure"
@@ -665,6 +688,7 @@ Units are SI throughout: metre, kilogram, second, pascal, newton per metre.
         drops_per_ml,
         flow_rate_m3_per_s,
         flow_rate_ml_per_h,
+        fluid_viscosity_mpa_s,
         harkins_brown_factor,
         is_turbulent,
         prescription_closure,
@@ -884,7 +908,10 @@ def _(mo):
     (about $933\ \mathrm{Pa}$). The Reynolds number is $Re = 2 \rho Q /
     (\pi r \mu)$; above $Re = 2000$ the flow is turbulent and
     Poiseuille's law overpredicts the flow, so the computed rate is an
-    upper bound.
+    upper bound. The viscosity slider varies $\mu$ from 0.5 to
+    10 mPa·s as a single value for the whole flow; the density still
+    comes from the selected fluid. Blood is shear-thinning, so any
+    single viscosity is approximate.
     """)
 
 
@@ -900,6 +927,13 @@ def _(CATHETERS, mo):
         value="0.9% saline",
         label="Fluid",
     )
+    viscosity = mo.ui.slider(
+        start=0.5,
+        stop=10.0,
+        value=1.0,
+        step=0.1,
+        label="Viscosity μ (mPa·s; saline 1.0, blood 3.5)",
+    )
     height = mo.ui.slider(
         start=0.1, stop=2.0, value=0.8, step=0.05, label="Bag height h (m)"
     )
@@ -912,7 +946,7 @@ def _(CATHETERS, mo):
     ordered = mo.ui.slider(
         start=10, stop=500, value=100, step=5, label="Ordered rate (mL/h)"
     )
-    return bag_volume, closure, fluid, gauge, height, ordered
+    return bag_volume, closure, fluid, gauge, height, ordered, viscosity
 
 
 @app.cell
@@ -933,18 +967,33 @@ def _(
     reynolds_number,
     temperature,
     time_to_empty_h,
+    viscosity,
 ):
     flow_ml_h = flow_rate_ml_per_h(
-        gauge.value, fluid.value, height.value, closure.value
+        gauge.value,
+        fluid.value,
+        height.value,
+        closure.value,
+        viscosity_mpa_s=viscosity.value,
     )
     flow_m3_s = flow_rate_m3_per_s(
-        gauge.value, fluid.value, height.value, closure.value
+        gauge.value,
+        fluid.value,
+        height.value,
+        closure.value,
+        viscosity_mpa_s=viscosity.value,
     )
-    reynolds = reynolds_number(gauge.value, fluid.value, flow_m3_s)
+    reynolds = reynolds_number(
+        gauge.value, fluid.value, flow_m3_s, viscosity_mpa_s=viscosity.value
+    )
     turbulent = is_turbulent(reynolds)
     empty_h = time_to_empty_h(flow_m3_s, bag_volume.value)
     rx_closure, rx_status = prescription_closure(
-        gauge.value, fluid.value, height.value, ordered.value
+        gauge.value,
+        fluid.value,
+        height.value,
+        ordered.value,
+        viscosity_mpa_s=viscosity.value,
     )
     # Link between the two models: drops per minute equals the flow rate
     # multiplied by the drops per millilitre, at the drop factor and
@@ -980,6 +1029,7 @@ def _(
     rx_closure,
     rx_status,
     turbulent,
+    viscosity,
 ):
     regime = (
         "turbulent — Poiseuille overpredicts, treat the flow as an upper bound"
@@ -994,8 +1044,9 @@ def _(
         f"""
         ## Flow: {gauge.value}G, {fluid.value}
 
-        At a bag height $h$ of {height.value} m and a clamp closure of
-        {closure.value:.2f}:
+        At a bag height $h$ of {height.value} m, a viscosity $\\mu$ of
+        {viscosity.value:.1f} mPa·s (slider; saline 1.0, blood 3.5),
+        and a clamp closure of {closure.value:.2f}:
 
         - Flow rate $Q$ = {flow_ml_h:.1f} mL/h.
         - Drop rate = {flow_drops_min:.1f} drops/min (from the drop-size panel
